@@ -1,0 +1,627 @@
+<!doctype html>
+<!-- The filters of the app on a plain map, to try them before the app exists. Start it with: uv run beelive preview -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BeeLive preview</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.css">
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1a1a1a }
+  h1 { font-size: 19px; margin: 0 }
+  h2 { font-size: 16px; margin: 20px 0 2px }
+  h3 { font-size: 14px; margin: 16px 0 4px }
+  small { color: #666 }
+  small:empty, br:has(+ small:empty) { display: none }
+  a, .link { color: #1b64be }
+  button { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; color: inherit }
+  select, input[list] { font: inherit; padding: 5px 6px; border: 1px solid #ccc; border-radius: 8px; background: #fff; box-sizing: border-box }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  td, th { padding: 4px 0; border-top: 1px solid #eee; vertical-align: top }
+  td + td, th { text-align: right; padding-left: 8px; font-weight: 400 }
+  [data-area] { cursor: pointer }
+  [data-area]:hover { background: #f3f8fe }
+  [data-area] tr + tr td { border: 0; padding-top: 0 }
+  .no { color: #c22f30 }
+  .yours { font-weight: 700 }
+  th { vertical-align: bottom }
+  .row { display: flex; gap: 6px; align-items: center }
+  .wide { flex: 1; min-width: 0 }
+
+  #map { position: absolute; inset: 0 }
+  .maplibregl-popup-content { border-radius: 8px; padding: 8px 12px }
+  .card { position: absolute; z-index: 1; box-sizing: border-box; overflow: auto; background: #fff; border-radius: 14px;
+          padding: 16px; box-shadow: 0 2px 12px #0002 }
+  #filters { left: 12px; top: 12px; bottom: 12px; width: 364px }
+  #results { right: 12px; top: 12px; width: 350px; max-height: calc(100vh - 60px) }
+  #legend { left: 388px; bottom: 12px; width: 280px; padding: 12px 14px }
+  .key { display: flex; gap: 8px; align-items: center; margin-top: 4px }
+  .key i { width: 22px; height: 14px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px #0001 }
+  #tip { position: fixed; z-index: 2; width: 270px; box-sizing: border-box; background: #1a1a1a; color: #fff; border-radius: 10px;
+         padding: 10px 12px; font-size: 13px; pointer-events: none }
+  #tip small { display: block; margin-top: 6px; color: #bbb }
+  [data-help]:not(.info) { cursor: help; text-decoration: underline dotted #aaa; text-underline-offset: 3px }
+
+  summary { font-size: 16px; font-weight: 700; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e5e5; cursor: pointer }
+  summary small { font-weight: 400 }
+  summary .about { display: block; margin-left: 16px }
+  details[open] > summary .about { display: none }
+  .more > summary { font-size: 14px; font-weight: 400; color: #1b64be; margin-top: 0; padding: 0; border: 0 }
+  .filter { margin: 14px 0 }
+  .filter .row { margin-bottom: 5px }
+  .filter .foot { align-items: baseline; gap: 10px; margin: 4px 0 0 }
+  .filter .must { font-size: 13px; white-space: nowrap; cursor: pointer; text-decoration: none }
+  .must input { margin: 0 3px 0 0; vertical-align: -2px; accent-color: #1b64be }
+  .filter:not(.active) .must { display: none }
+  .info { width: 17px; height: 17px; flex: none; border: 1px solid #aaa; border-radius: 50%; color: #666; cursor: help;
+          font: italic 600 11px/15px Georgia, serif }
+  .show { width: 18px; height: 18px; flex: none; opacity: .4 }
+  .show:hover, .show.on { opacity: 1 }
+  .show.on { fill: #1b64be }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px }
+  .chips label { position: relative; cursor: pointer }
+  .chips input { position: absolute; opacity: 0; margin: 0 }
+  .chips span { display: block; padding: 4px 10px; border: 1px solid #ccc; border-radius: 99px; font-size: 13px }
+  .chips input:checked + span { background: #1b64be; border-color: #1b64be; color: #fff }
+  .chips input[value='']:checked + span { background: #ececec; border-color: #ccc; color: inherit }
+  .chips input:focus-visible + span { outline: 2px solid #1b64be; outline-offset: 2px }
+
+  .slider { position: relative; height: 46px }
+  .slider svg { position: absolute; left: 8px; width: calc(100% - 16px); height: 32px }
+  .slider rect { fill: #d9d9d9 }
+  .slider rect.in { fill: #84b9f3 }
+  .slider::after { content: ''; position: absolute; left: 8px; right: 8px; top: 37px; height: 2px; background: #ccc }
+  .slider input { position: absolute; z-index: 1; top: 30px; left: 0; width: 100%; height: 16px; margin: 0; appearance: none; background: none; pointer-events: none }
+  .slider input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #1b64be; pointer-events: auto; cursor: pointer }
+  .slider input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #1b64be; pointer-events: auto; cursor: pointer }
+  #journeys input { width: 100%; margin: 0; accent-color: #1b64be }
+</style>
+
+<div id="map"></div>
+<form id="filters" class="card">
+  <div class="row"><h1 class="wide">Find your area</h1><a href="#">Start over</a></div>
+  <div id="home"></div>
+  <h2>Travel time</h2>
+  <div id="journeys"></div>
+  <input id="station" list="stations" placeholder="Add a station, for example near work" style="width:100%"><datalist id="stations"></datalist>
+  <div id="groups"></div>
+  <p>New here? <a id="example" href="#">Try an example</a></p>
+</form>
+<div id="results" class="card" hidden></div>
+<div id="legend" class="card">
+  <div class="row"><select id="layer" class="wide" aria-label="Show on the map"></select>
+    <select name="level" form="filters" aria-label="Wards or boroughs" title="A ward is a small part of a borough"><option value="wards">Wards<option value="boroughs">Boroughs</select></div>
+  <div id="key"></div>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+
+<script type="module">
+  import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
+
+  const EXAMPLE = 'type=detached&type=semi&type=terraced&bedrooms=3&price_to=700000&change=up&to_910GKNGX=45'
+    + '&outstanding_primary=1&primary_results=above&quiet=most&park=most&must=price&must=to_910GKNGX'
+  const TYPES = { detached: 'Detached', semi: 'Semi', terraced: 'Terraced', flat: 'Flat' }
+  const AGES = { victorian: 'Georgian & Victorian', edwardian: 'Edwardian', '1920s': '1920s–30s', '1950s': '1950s–70s', '1980s': '1980s–90s', newer: 'Newer' }
+  const BLUES = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'], FALL_TO_RISE = ['#d03a3b', '#f0a9a6', '#f7f7f7', '#84b9f3', '#1b64be']
+  const MISSING = '#b3b3b3'
+  const pounds = v => `£${v.toLocaleString('en-GB')}`
+  const UNITS = {
+    homes: v => `${v}% of homes`, percent: v => `${v}%`, better_than: (v, word) => `${word} than ${v}% of England`,
+    number: (v, word) => `${v.toLocaleString('en-GB')} ${word}`, score: v => `${v} of 100`, per_year: v => `${v.toLocaleString('en-GB')} a year`,
+    energy: v => `${'ABCDEFG'[[92, 81, 69, 55, 39, 21].filter(from => v < from).length]} (${v} of 100)`,
+    change: v => `${v > 0 ? '+' : ''}${v}%`, minutes: v => `${v}\u00a0min`, per_1000: v => `${v} per 1,000`, points: v => `${v} points`,
+    pounds: v => v === 2e6 ? '£2,000,000 or more' : pounds(v), pounds_per_m2: v => `${pounds(v)}/m²`,
+    m2: v => `${Math.floor(v)}${v % 1 ? '+' : ''}\u00a0m²`,  // half a square metre extra stands for "or more"
+  }
+  const squareFeet = m2 => `${(Math.round(Math.floor(m2) * 1.0764) * 10).toLocaleString('en-GB')} sq ft`
+
+  const $ = id => document.getElementById(id)
+  const load = name => fetch(`/dist/${name}`).then(r => r.json())
+  const [{ groups, metrics, search, sources }, wards, boroughs, homes, stations] =
+    await Promise.all(['metrics.json', 'wards.json', 'boroughs.json', 'sold_homes.json', 'stations.json'].map(load))
+  const data = { wards, boroughs }
+  const layers = { price: search.price, size: search.size, change: search.change, sold: search.sold, ...metrics }  // and "to_<station>" for each station that the user adds
+  const chosen = name => new FormData($('filters')).getAll(name).filter(value => value !== '')
+  const total = list => list.reduce((sum, n) => sum + n, 0)
+
+  // ---- The rules ----
+
+  // Some filters have several lists of numbers: one for each "at least", or for each number of years.
+  const choice = id => layers[id].at_least ? chosen(id)[0] ?? layers[id].at_least[0] : layers[id].years && id in metrics ? chosen('years')[0] : null
+  const column = id => choice(id) ? `${id}_${choice(id)}` : id
+  const label = id => id === 'price' && minSize() ? `Price for ${show('size', minSize())}` : id === 'size' ? budget() ? `Size for ${pounds(budget())}` : 'Typical size'
+    : layers[id].at_least ? `${choice(id)}+ ${layers[id].name[0].toLowerCase()}${layers[id].name.slice(1)}` : layers[id].name
+  const show = (id, value) => value == null ? layers[id].gaps ?? 'No data' : UNITS[layers[id].unit](value, layers[id].word)
+
+  // The number that a share of all wards stay below. "Average" is the middle ward.
+  const sorted = (list = []) => list.filter(v => v != null).sort((a, b) => a - b)
+  const below = (id, share) => { const list = sorted(wards.values[id]); return list[Math.floor(list.length * share)] }
+
+  // What users can choose, and the limit behind each choice.
+  function choices(id) {
+    const { at_least, unit, good } = layers[id]
+    if (at_least) return at_least.map(n => ({ key: `${n}`, name: `${n}+`, low: 50 }))
+    if (unit === 'homes' && good === 'high') return [{ key: 'most', name: 'Most homes', low: 50 }, { key: 'all', name: 'Nearly all', low: 80 }]
+    if (unit === 'homes') return [{ key: 'few', name: 'Few homes', high: 20 }, { key: 'none', name: 'Hardly any', high: 5 }]
+    if (unit === 'per_year') return [10, 25, 50].map(n => ({ key: `${n}`, name: `${n}+`, low: n }))
+    const change = unit === 'change', low = [{ key: 'below', name: 'Below average', high: below(id, .5) }, { key: 'lowest', name: 'Lowest 25%', high: below(id, .25) }]
+    const high = [{ key: 'above', name: 'Above average', low: below(id, .5) }, { key: 'top', name: 'Top 25%', low: below(id, .75) }]
+    return good === 'low' ? [...change ? [{ key: 'down', name: 'Not rising', high: 0 }] : [], ...low] : [...change ? [{ key: 'up', name: 'Not falling', low: 0 }] : [], ...high]
+  }
+
+  // The limits from two dropdowns. If the lowest is above the highest, we swap them.
+  function range(name) {
+    const [low] = chosen(`${name}_from`).map(Number), [high] = chosen(`${name}_to`).map(Number)
+    return low > high ? { low: high, high: low } : { low, high }
+  }
+  function limit(id) {
+    const values = chosen(id), slider = document.querySelector(`.slider[data-id=${id}] input`)
+    if (id === 'price') return range('price')
+    if (id === 'size') return {}  // part of your home, like the bedrooms: it changes the price, and the price is the wish
+    if (id.startsWith('with_')) return { low: MIN_SOLD / homes.years }
+    if (id.startsWith('to_')) return { high: +values[0] }
+    if (slider) {
+      const [low, high] = values.map(Number).sort((a, b) => a - b)
+      return { low: low > slider.min ? low : undefined, high: high < slider.max ? high : undefined }
+    }
+    return values.length ? choices(id).find(({ key }) => key === values[0]) : {}
+  }
+  function wishes() {
+    const ticked = chosen('must'), ids = Object.keys(layers).sort((a, b) => b.startsWith('with_') - a.startsWith('with_'))
+    return ids.map(id => ({ id, column: column(id), must: ticked.includes(id), ...limit(id) })).filter(({ low, high }) => low != null || high != null)
+  }
+  function wanted({ id, low, high }) {
+    const [from, to] = [low, high].map(value => value != null && show(id, value).replace(' or more', ''))
+    return from && to ? `${from} to ${to}` : from ? `at least ${from}` : to ? `at most ${to}` : ''
+  }
+  function fits({ column, low, high }, level, i) {
+    const value = data[level].values[column][i]
+    return value != null && !(value < low) && !(value > high)  // a missing limit never fails
+  }
+
+  // ---- Your home: what such homes cost in each area, how their price changed, and what size your money buys ----
+
+  // The list of sold homes is sorted by ward, so we only need to know where each ward starts.
+  const first = []
+  homes.ward.forEach((ward, k) => { first[ward] ??= k })
+  const wardsIn = { wards: wards.id.map((_, i) => [i]), boroughs: boroughs.name.map(name => Object.keys(wards.id).map(Number).filter(i => wards.borough[i] === name)) }
+
+  // A test for the rows of the list: homes with these parts of what the user has in mind. The size comes later, because
+  // the price for a size also needs the homes that are smaller.
+  function like(parts = musts()) {
+    const fits = (part, all) => all.map(one => !parts.includes(part) || chosen(part).includes(one)), type = fits('type', homes.types), age = fits('built', homes.ages)
+    const rooms = parts.includes('bedrooms') ? search.bedrooms.rooms[chosen('bedrooms')[0]] : 0
+    return k => type[homes.type[k]] && age[homes.age[k]] && homes.rooms[k] >= rooms
+  }
+  // The rows with such homes in one area.
+  function soldIn(level, i, such) {
+    const rows = []
+    for (const ward of wardsIn[level][i]) for (let k = first[ward]; homes.ward[k] === ward; k++) if (such(k)) rows.push(k)
+    return rows
+  }
+  const bigEnough = (rows, m2) => m2 ? rows.filter(k => homes.size[k] * homes.size_step >= m2) : rows
+  // How many of these homes there are per step of price or size, or per type.
+  function count(rows, steps) {
+    const counts = []
+    for (const k of rows) counts[steps[k]] = (counts[steps[k]] ?? 0) + homes.n[k]
+    return counts
+  }
+  // Half of the homes are below this number, half above.
+  function middle(rows, steps, width, rounded, most) {
+    const counts = count(rows, steps), half = total(counts) / 2
+    if (half < MIN_SOLD / 2) return null
+    let below = 0, step = 0
+    while (below + (counts[step] ?? 0) < half) below += counts[step++] ?? 0
+    return Math.min(most, Math.round((step + (half - below) / counts[step]) * width / rounded) * rounded)
+  }
+
+  // What does a home of a certain size cost in one area, and what size does your money buy there?
+  function market(rows) {
+    const sold = Array.from({ length: 31 }, () => []), known = []  // the prices of the homes with 0, 10, 20 ... 300 m²
+    for (const k of rows) for (let n = 0; n < homes.n[k]; n++) sold[homes.size[k]].push(homes.price[k] * homes.price_step < 2e6 ? (homes.price[k] + .5) * homes.price_step : Infinity)
+    const bigger = sold.map((_, size) => total(sold.slice(size).map(prices => prices.length)))  // how many are at least this big
+    // The sizes that you find here: without the smallest 5%, and up to the biggest 20 homes, or the biggest 5% if few were sold.
+    const all = bigger[0], smallest = Math.max(1, sold.findIndex((_, size) => bigger[size + 1] <= all * .95)), biggest = bigger.findLastIndex(n => n >= Math.min(20, all * .05))
+    // We take the 50 sales that are closest in size and scale them to it. Tested on one half of the sales with the other half:
+    // right on average, and in 9 of 10 wards within about 10% for houses and 15% for flats.
+    function price(m2) {
+      const size = Math.max(m2 / homes.size_step, smallest), near = []
+      if (!known[size]) for (let d = 0; near.length < 50 && d < 31; d++) for (const at of [size + d, size - 1 - d])
+        for (const price of sold[at] ?? []) near.push(price * size / (at + .5))
+      return known[size] ??= Math.min(2e6, Math.round(Float64Array.from(near).sort()[near.length >> 1] / 5000) * 5000)
+    }
+    // Your money buys the biggest size that costs no more, so the two numbers always agree. Where even the biggest homes cost
+    // less, it is that size "or more".
+    function size(money) {
+      let low = smallest, high = biggest + 1
+      if (all < MIN_SOLD || price(low * 10) > money) return null
+      while (high - low > 1) { const half = low + high >> 1; if (price(half * 10) <= money) low = half; else high = half }
+      if (low === biggest) return low * 10 + .5
+      const [a, b] = [price(low * 10), price(high * 10)]
+      return Math.floor((low + (money - a) / (b - a)) * 2) * 5
+    }
+    return { price: m2 => bigger[m2 / homes.size_step] < MIN_SOLD ? null : price(m2), size }
+  }
+
+  // What the user has in mind. The parts that are a must-have decide which homes count, for prices and everything else.
+  const YOURS = ['type', 'built', 'bedrooms', 'size'], MIN_SOLD = 20  // with fewer sales, a price would say nothing
+  const musts = () => YOURS.filter(part => chosen(part).length && chosen('must').includes(part))
+  const minSize = (parts = musts()) => parts.includes('size') ? +chosen('size')[0] : 0
+  // The others are wishes: are such homes sold here too, for your price?
+  function wishesForHome() {
+    const parts = musts(), price = wanted({ id: 'price', ...range('price') })
+    for (const part of YOURS) {
+      const id = `with_${part}`, text = homeText([part])
+      if (chosen(part).length && !parts.includes(part)) layers[id] = { ...search.sold, name: text[0].toUpperCase() + text.slice(1) + (price && ` for ${price}`) }
+      else delete layers[id]
+    }
+  }
+  // The budget is the highest price, or the middle of a range.
+  function budget() {
+    const { low, high } = range('price')
+    return low && high ? (low + high) / 2 : high ?? low
+  }
+
+  const known = new Map()  // the last answers, because most filters don't change them
+  function findHomes(parts, without) {
+    const mine = like(parts), m2 = minSize(parts), money = budget(), { low = 0, high = Infinity } = range('price'), [years] = chosen('years')
+    const others = YOURS.filter(part => layers[`with_${part}`]), level = chosen('level')[0], key = JSON.stringify([parts, without, others, ...YOURS.map(chosen), low, high, years, level])
+    const perYear = n => n < 10 * homes.years ? n / homes.years : Math.round(n / homes.years), affordable = k => homes.price[k] * homes.price_step >= low && homes.price[k] * homes.price_step < high
+    if (known.size > 8) known.clear()
+    // "Above average" compares with all wards, so we need them for boroughs too, but not the other way round.
+    if (!known.has(key)) known.set(key, Object.fromEntries(Object.entries(data).filter(([l]) => l === level || l === 'wards').map(([level, { id, values }]) => {
+      const rows = id.map((_, i) => soldIn(level, i, mine)), markets = m2 || money && !without ? rows.map(market) : []
+      const types = rows.map(rows => count(bigEnough(rows, m2), homes.type)), sold = types.map(total)
+      return [level, {
+        price: m2 ? markets.map(({ price }) => price(m2)) : rows.map(rows => middle(rows, homes.price, homes.price_step, 5000, 2e6)),
+        size: without ? [] : money ? markets.map(({ size }) => size(money)) : rows.map(rows => middle(rows, homes.size, homes.size_step, 5, 300.5)),
+        // With several types, each counts as often as it was sold here.
+        change: types.map((types, i) => sold[i] < MIN_SOLD ? null
+          : Math.round(types.reduce((sum, n, type) => sum + n * values[`price_change_${homes.types[type]}_${years}`][i], 0) / sold[i])),
+        sold: sold.map(perYear),
+        ...Object.fromEntries(others.map(part => {
+          const such = like([part]), least = minSize([...parts, part])
+          return [`with_${part}`, rows.map(rows => perYear(total(count(bigEnough(rows, least).filter(k => such(k) && affordable(k)), homes.type))))]
+        })),
+      }]
+    })))
+    return known.get(key)
+  }
+  // "Georgian, Victorian or Edwardian semis with 3+ bedrooms"
+  function homeText(parts = musts()) {
+    const ages = chosen('built').map(age => AGES[age].replace(' &', ',').replace('Newer', 'newer')).join(', ').replace(/, ([^,]+)$/, ' or $1')
+    const types = chosen('type').map(type => ({ flat: 'flats', semi: 'semis' })[type] ?? `${type} houses`).join(', ')
+    const more = [parts.includes('bedrooms') && `${chosen('bedrooms')[0]}+ bedrooms`, parts.includes('size') && `at least ${minSize(parts)} m²`].filter(Boolean).join(' and ')
+    return parts.length ? [parts.includes('built') && ages, parts.includes('type') ? types : 'homes', more && `with ${more}`].filter(Boolean).join(' ') : 'all homes'
+  }
+
+  // ---- The panel with the filters, made from the catalogue ----
+
+  const filter = (id, name, control, extra = '') => `<div class="filter" data-id="${id}"><div class="row"><span class="wide">${name}</span>${extra}
+    <button type="button" class="info" data-help="${id}" aria-label="How does this work?" aria-describedby="tip">i</button>${layers[id] ? `
+    <button type="button" class="show" data-show="${id}" title="Show on the map" aria-label="Show on the map">
+      <svg viewBox="0 0 24 24"><path d="M12 3 2 8.5 12 14l10-5.5L12 3ZM4 12.4l-2 1.1L12 19l10-5.5-2-1.1-8 4.4-8-4.4Z"/></svg></button>` : ''}</div>${control}<div class="row foot"><label class="must" data-help="${YOURS.includes(id) ? 'must_home' : 'must'}">
+    <input type="checkbox" name="must" value="${id}"${YOURS.includes(id) ? ' checked' : ''}>Must have</label><small></small></div></div>`
+  const chips = (name, options, type = 'radio') => `<div class="chips" role="group">` + options.map(([value, text]) =>
+    `<label><input type="${type}" name="${name}" value="${value}"${value === '' ? ' checked' : ''}><span>${text}</span></label>`).join('') + '</div>'
+  const options = list => [['', 'Any'], ...list.map(({ key, name }) => [key, name])]
+  const select = (name, title, first, list, text) => `<select name="${name}" class="wide" aria-label="${title}"><option value="">${first}`
+    + list.map(value => `<option value="${value}">${text(value)}`).join('') + '</select>'
+  const PRICES = Array.from({ length: 32 }, (_, i) => (i < 13 ? 200 + 25 * i : i < 23 ? 550 + 50 * (i - 13) : 1100 + 100 * (i - 23)) * 1000)
+  const SIZES = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 250, 300]
+
+  // Two handles, and bars that show how many wards have each value.
+  function slider(id) {
+    const values = sorted([...wards.values[id], ...boroughs.values[id]]), min = Math.floor(values[0]), max = Math.ceil(values.at(-1))
+    const bars = Array(40).fill(0), step = max - min > 10 ? 1 : 0.5
+    wards.values[id].forEach(v => bars[Math.min(39, Math.floor((v - min) / (max - min) * 40))]++)
+    const input = (value, text) => `<input type="range" name="${id}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${layers[id].name}, ${text}">`
+    return `<div class="slider" data-id="${id}"><svg viewBox="0 0 40 10" preserveAspectRatio="none">`
+      + bars.map(n => 10 * n / Math.max(...bars)).map((height, i) => `<rect x="${i}" width=".8" y="${10 - height}" height="${height}"/>`).join('')
+      + `</svg>${input(min, 'at least')}${input(max, 'at most')}</div>`
+  }
+
+  $('home').innerHTML = '<h2>Your home</h2>' + filter('type', 'Type', chips('type', Object.entries(TYPES), 'checkbox')) + filter('built', 'Built', chips('built', Object.entries(AGES), 'checkbox'))
+    + filter('bedrooms', 'Bedrooms', chips('bedrooms', [['', 'Any'], ...Object.keys(search.bedrooms.rooms).map(n => [n, `${n}+`])]))
+    + filter('size', 'Size', `<div class="row">${select('size', 'Size, at least', 'Any', SIZES, m2 => `At least ${m2} m² · ${squareFeet(m2)}`)}</div>`)
+    + filter('price', 'Typical price', `<div class="row">${select('price_from', 'Typical price, at least', 'No minimum', PRICES, pounds)} to
+      ${select('price_to', 'Typical price, at most', 'No maximum', PRICES, pounds)}</div>`)
+    + filter('change', 'Price change in', chips('change', options(choices('change'))),
+      `<select name="years" aria-label="Years">${search.change.years.map(n => `<option value="${n}"${n === 5 ? ' selected' : ''}>${n} year${n > 1 ? 's' : ''}`).join('')}</select>`)
+    + filter('sold', 'Sold per year', chips('sold', options(choices('sold'))))
+  $('groups').innerHTML = Object.entries(groups).map(([group, { name, open, about, more: others }]) => {
+    const [main, more] = [false, true].map(more => Object.entries(metrics)
+      .filter(([, m]) => m.group === group && m.filter !== false && !!m.more === more)
+      .map(([id, m]) => filter(id, m.name, m.good ? chips(id, options(choices(id))) : slider(id))).join(''))
+    return main && `<details${open ? ' open' : ''}><summary>${name} <small></small><small class="about">${about}</small></summary>${main}`
+      + (more && `<details class="more"><summary>More: ${others}</summary>${more}</details>`) + '</details>'
+  }).join('')
+  $('stations').innerHTML = stations.map(s => `<option value="${s.name}">`).join('')
+
+  async function addStation(id) {
+    const { name } = stations.find(s => s.id === id), minutes = await load(`commute/${id}.json`)
+    for (const level in data) data[level].values[`to_${id}`] = minutes[level]
+    layers[`to_${id}`] = { ...search.minutes, name: `Travel time to ${name}` }
+    $('journeys').insertAdjacentHTML('beforeend', filter(`to_${id}`, name,
+      `<input type="range" name="to_${id}" min="15" max="120" step="5" value="60" aria-label="Minutes to ${name}, at most">`,
+      `<button type="button" data-remove="to_${id}" title="Remove" aria-label="Remove ${name}">✕</button>`))
+  }
+
+  // ---- From the address to the filters and back, so that any search can be shared as a link ----
+
+  let layer, area  // what the user chose to see on the map, and the area they opened
+  async function read() {
+    const query = new URLSearchParams(location.hash.slice(1))
+    $('filters').reset()
+    $('journeys').innerHTML = ''
+    for (const id in layers) if (id.startsWith('to_')) delete layers[id]
+    for (const name of query.keys()) if (name.startsWith('to_')) await addStation(name.slice(3))
+    const flipped = [...query.getAll('must'), ...query.getAll('nice')]  // a link only has the ticks that are not as usual
+    for (const input of $('filters').elements) {
+      if (input.name === 'must') { input.checked = input.defaultChecked !== flipped.includes(input.value); continue }
+      const values = query.getAll(input.name)
+      if (!input.name || !values.length) continue
+      if (input.type === 'radio' || input.type === 'checkbox') input.checked = values.includes(input.value)
+      else input.value = input.previousElementSibling?.name === input.name ? values[1] : values[0]
+    }
+    layer = query.get('map')
+    area = null
+    draw()
+    document.querySelectorAll('details').forEach(group => { if (group.querySelector('.active')) group.open = true })
+  }
+  function save(list) {
+    const names = [...YOURS, 'price_from', 'price_to', ...list.map(wish => wish.id)]
+    if (chosen('years')[0] !== '5') names.push('years')
+    if (chosen('level')[0] !== 'wards') names.push('level')
+    const query = new URLSearchParams([...new FormData($('filters'))].filter(([name, value]) => names.includes(name) && value !== ''))
+    for (const box of document.querySelectorAll('[name=must]')) if (box.checked !== box.defaultChecked) query.append(box.checked ? 'must' : 'nice', box.value)
+    if (layer) query.set('map', layer)
+    history.replaceState(null, '', `#${query}`)
+  }
+
+  // ---- What follows from the filters ----
+
+  // What we know about each area: the wishes it misses, and why it is out. "strict" means that some wishes are a must-have.
+  let now  // { level, list: all wishes, misses, out, strict, shown: what the map shows, without }
+  const RARE = { id: 'sold', column: 'sold', low: MIN_SOLD / homes.years, must: true }  // hardly any such homes are sold here
+  function judge(without) {
+    const parts = musts().filter(part => part !== without), found = findHomes(parts, without), level = chosen('level')[0]
+    for (const l in data) Object.assign(data[l].values, found[l])
+    const list = wishes(), misses = data[level].id.map((_, i) => list.filter(wish => !fits(wish, level, i)))
+    const out = misses.map((missed, i) => [...parts.length && !fits(RARE, level, i) ? [RARE] : [], ...missed.filter(wish => wish.must)])
+    return { level, list, misses, out, strict: list.some(wish => wish.must) }
+  }
+  // The areas in the headline: those with all must-haves, or, if no wish is a must-have, those that fit everything.
+  const good = ({ misses, out, strict }) => out.map((reasons, i) => !reasons.length && (strict || !misses[i].length))
+  const fitting = now => good(now).filter(Boolean).length
+  function draw() {
+    wishesForHome()
+    // How many areas would there be without one part of your home? The real choice comes last, because judge() also sets
+    // the numbers that the map and the lists show.
+    const without = Object.fromEntries(musts().map(part => [part, fitting(judge(part))]))
+    now = { ...judge(), without }
+    now.shown = layer in layers || layer === 'match' && now.list.length ? layer : now.list.length ? 'match' : 'price'
+    drawNotes()
+    drawMap()
+    area ? details() : results()
+    save(now.list)
+    map.once('idle', () => { document.title = 'BeeLive preview: ready' })
+  }
+
+  // Under each filter: what it asks for, and how many more areas would fit without it. That shows how the wishes affect each other.
+  function drawNotes() {
+    const { level, list, misses, out, strict, shown, without } = now
+    const usual = id => {  // leaves out the lowest and the highest 10% of the areas
+      const list = sorted(data[level].values[id]), [low, high] = [.1, .9].map(share => show(id, list[Math.floor(list.length * share)]))
+      const start = id === 'size' ? budget() ? `${pounds(budget())} buys ` : '' : minSize() ? `${minSize()} m² costs ` : ''
+      return list.length ? `${start}${low.replace(/\+?\u00a0m²/, '')} to ${high.replace('+', '')} in most areas` : ''
+    }
+    document.querySelectorAll('.filter[data-id]').forEach(element => {
+      const { id } = element.dataset, wish = list.find(wish => wish.id === id || wish.id === `with_${id}`), box = element.querySelector('[name=must]')
+      const only = missed => missed.length === 1 && missed[0] === wish
+      const more = id in without ? without[id] - fitting(now) : list.length < 2 ? 0 : wish?.must ? out.filter(only).length : misses.filter((missed, i) => only(missed) && !out[i].length).length
+      const active = !!wish || YOURS.includes(id) && chosen(id).length > 0
+      element.classList.toggle('active', active)
+      if (!active) box.checked = box.defaultChecked
+      element.querySelector('.show')?.classList.toggle('on', shown === id)
+      const meaning = wish?.id.startsWith('with_') ? `${wish.low}+ sold a year${chosen('price_from').length || chosen('price_to').length ? ' for your price' : ''}`
+        : id === 'size' && !minSize() || id === 'price' && !wish ? usual(id) : id === 'sold' && !wish && list.length && musts().length ? wanted(RARE)
+        : wish && (layers[id].at_least ? 'near at least half of the homes' : id === 'price' || wish.low === 0 ? '' : wanted(wish))
+      const areas = strict && wish && !wish.must ? `fit${more === 1 ? 's' : ''} everything` : more === 1 ? level.slice(0, -1) : level
+      element.querySelector('small').textContent = [meaning, more > 0 && `${more} more ${areas} without this`].filter(Boolean).join(' · ')
+      element.querySelectorAll('rect').forEach((bar, i) => {
+        const { min, max } = element.querySelector('input'), value = +min + (i + .5) / 40 * (max - min)
+        bar.classList.toggle('in', !!wish && value >= (wish.low ?? min) && value <= (wish.high ?? max))
+      })
+    })
+    document.querySelectorAll('#groups > details').forEach(group => {
+      const n = group.querySelectorAll('.active').length
+      group.querySelector('summary small').textContent = n ? `${n} chosen` : ''
+    })
+  }
+
+  function drawMap() {
+    const { level, list, misses, out, strict, shown } = now, { id, values } = data[level], match = shown === 'match', best = good(now), some = list.length && best.includes(false)
+    const MATCH = [['Fits everything', '#1b64be', .85], ['Misses one wish', '#84b9f3', .6], ['Misses more', ...strict ? ['#cce3fd', .7] : ['#c9c9c9', .15]], ['Misses a must-have', '#fff', 0]]
+    const group = misses.map((missed, i) => MATCH[out[i].length ? 3 : Math.min(missed.length, 2)])
+    const option = id => `<option value="${id}">${layers[id].name}`, key = (colour, text) => `<div class="key"><i style="background:${colour}"></i>${text}</div>`
+    $('layer').innerHTML = (list.length ? '<option value="match">How well areas fit' : '') + Object.keys(layers).filter(id => !metrics[id]).map(option).join('')
+      + Object.entries(groups).map(([group, { name }]) => `<optgroup label="${name}">${Object.keys(metrics).filter(id => metrics[id].group === group).map(option).join('')}</optgroup>`).join('')
+    $('layer').value = shown
+
+    let colours
+    if (match) {
+      colours = group.map(([, colour]) => colour)
+      $('key').innerHTML = MATCH.map(one => [one, group.filter(g => g === one).length]).filter(([, n], i) => !i || n).map(([[text, colour], n]) => key(colour, `${text} (${n})`)).join('')
+    } else {
+      const { unit, word, good, source, years } = layers[shown], list = values[column(shown)], all = sorted(list), period = +chosen('years')[0]
+      const [small, big] = years ? { 1: [1, 3], 2: [1, 5], 3: [1, 5], 5: [2, 10], 10: [4, 20] }[period] : [5, 20]
+      const palette = unit !== 'change' ? BLUES : good === 'low' ? FALL_TO_RISE.toReversed() : FALL_TO_RISE
+      const steps = unit === 'homes' ? [20, 40, 60, 80] : unit === 'minutes' ? [30, 45, 60, 90] : unit === 'change' ? [1 - big, 1 - small, small, big]
+        : [.2, .4, .6, .8].map(share => all[Math.floor(all.length * share)])  // five groups with equally many areas
+      colours = list.map(v => v == null ? MISSING : palette[steps.filter(step => v >= step).length])
+      const text = v => show(shown, v).replace(/ of homes|\+|^.* than | of England| a year| of 100|(?<=\d) [a-z]+$/g, '')
+      const what = { homes: ', share of homes', better_than: `, ${word} than this share of England`, score: ', out of 100', number: `, ${word}` }[unit] ?? ''
+      const parts = musts().filter(part => shown === 'change' ? part === 'type' : part !== 'size' || shown === 'sold')
+      const more = ['price', 'size', 'sold', 'change'].includes(shown) ? ` (${homeText(parts)})` : ''
+      const between = small === big - 1 ? `${small}%` : `${small}% to ${big - 1}%`
+      const names = unit === 'change' ? [`Down ${big}% or more`, `Down ${between}`, 'About the same', `Up ${between}`, `Up ${big}% or more`]
+        : palette.map((_, i) => !i ? `under ${text(steps[0])}` : i === 4 ? `${text(steps[3])} or more` : `${text(steps[i - 1])} to ${text(steps[i])}`)
+      $('key').innerHTML = `<small>${label(shown)}${years ? ` in ${period} year${period > 1 ? 's' : ''}` : ''}${what}${more}</small>`
+        + palette.map((colour, i) => key(colour, names[i])).join('')
+        + (all.length < list.length ? key(MISSING, `${show(shown, null)} (${list.length - all.length})`) : '') + `<small>${sources[source].name}, ${sources[source].date}</small>`
+        + (some ? '<br><button type="button" class="link" data-show="match">Back to how well areas fit</button>' : '')
+    }
+    id.forEach((area, i) => map.setFeatureState({ source: level, id: area },
+      { colour: colours[i], strength: match ? group[i][2] : .75, outline: !match && some && best[i] }))
+    for (const l in data) for (const part of ['fill', 'line', 'outline']) map.setLayoutProperty(`${l}-${part}`, 'visibility', l === level ? 'visible' : 'none')
+  }
+
+  function results() {
+    const { level, list, misses, out, strict } = now, { id, name, borough, values } = data[level], inside = id.map((_, i) => i).filter(i => !out[i].length)
+    const areas = n => `${n} ${n === 1 ? level.slice(0, -1) : level}`, journeys = list.filter(wish => wish.id.startsWith('to_'))
+    const gap = i => total(misses[i].map(({ low, high, column }) => {  // how far it is from the limits, as a share of them
+      const value = values[column][i], limit = value < low ? low : high
+      return value == null ? Infinity : Math.abs(value - limit) / (limit || 1)
+    }))
+    const perfect = inside.filter(i => !misses[i].length).sort((a, b) => borough[a].localeCompare(borough[b]) || name[a].localeCompare(name[b]))
+    // Areas with all must-haves are worth a look, whatever else they miss. Without must-haves, only those that miss one wish.
+    const others = inside.filter(i => misses[i].length && misses[i].length < (strict ? Infinity : Math.min(2, list.length)))
+      .sort((a, b) => misses[a].length - misses[b].length || gap(a) - gap(b))
+    const row = i => `<tbody data-area="${id[i]}"><tr><td>${name[i]}<br><small>${[...level === 'wards' ? [borough[i]] : [], ...journeys.map(({ id }) => show(id, values[id][i]))].join(' · ')}</small>`
+      + ['price', 'size'].map(id => `<td>${values[id][i] ? show(id, values[id][i]) : '–'}`).join('') + misses[i].map(wish => {
+        const value = values[wish.column][i]
+        return `<tr><td colspan="3"><small class="no">✕ ${label(wish.id)}: ${show(wish.id, value)}</small>${value == null ? '' : ` <small>instead of ${wanted(wish)}</small>`}`
+      }).join('') + '</tbody>'
+    const heading = n => {
+      const count = others.filter(i => misses[i].length === n).length
+      return `<tr><td colspan="3"><h2>${areas(count)} miss${count === 1 ? 'es' : ''} ${n === 1 ? 'one wish' : `${n} wishes`}</h2><small>The closest first</small>`
+    }
+    const ranked = strict && list.some(wish => !wish.must), all = list.length < 3 ? ['', 'your wish', 'both wishes'][list.length] : `all ${list.length} wishes`
+    $('results').hidden = !list.length
+    $('results').innerHTML = (ranked ? `<h1>${areas(inside.length)} ${inside.length === 1 ? 'has' : 'have'} your must-haves</h1><small>${!inside.length ? 'Untick one to see more'
+        : `${perfect.length || 'none'} of them fit${perfect.length > 1 ? '' : 's'} ${all}`}</small>`
+      : `<h1>${areas(perfect.length)} fit${perfect.length === 1 ? 's' : ''}</h1><small>${all}</small>`)
+      + (perfect.length + others.length ? '<table><tr><th>' + ['price', 'size'].map(id => `<th data-help="${id}" tabindex="0"><small>${label(id)}</small>`).join('') : '') + perfect.map(row).join('')
+      + others.slice(0, 40).map((i, k) => (k && misses[others[k - 1]].length === misses[i].length ? '' : heading(misses[i].length)) + row(i)).join('') + '</table>'
+      + (others.length > 40 ? `<small>and ${others.length - 40} more</small>` : '')
+  }
+
+  function details() {
+    const { level, list } = now, { id, name, borough, residents, values, from_borough } = data[level], i = id.indexOf(area)
+    const sold = soldIn(level, i, like()), prices = count(bigEnough(sold, minSize()), homes.price), { low = 0, high = Infinity } = range('price')
+    const all = total(prices), affordable = total(prices.filter((_, step) => step * homes.price_step >= low && step * homes.price_step < high))
+    // What a bit less or more money buys, where homes at that price are sold.
+    const money = budget() ?? Math.round(values.price[i] / 1e5) * 1e5, step = money < 4e5 ? 5e4 : money < 15e5 ? 1e5 : 25e4
+    const { size } = market(sold), near = price => total(count(sold, homes.price).slice((price - step / 2) / homes.price_step, (price + step / 2) / homes.price_step))
+    const offers = [-2, -1, 0, 1, 2].map(n => money + n * step).filter(price => price === budget() || price > 0 && near(price) >= 10)
+      .map(price => [price, size(price)]).filter(([, m2]) => m2)
+    const tag = wish => wish.must ? ' <small>must have</small>' : ''
+    const row = (id, note = '') => `<tr><td><span data-help="${id}" tabindex="0">${label(id)}</span>${note}<td>${show(id, values[column(id)][i])}${from_borough?.[column(id)]?.includes(area) ? ' *' : ''}`
+    $('results').hidden = false
+    $('results').innerHTML = `<button type="button" class="link" data-back>${list.length ? '← All results' : '✕ Close'}</button>
+      <h1>${name[i]}</h1><small>${level === 'wards' ? `${borough[i]} · ` : ''}${residents[i].toLocaleString('en-GB')} residents</small>`
+      + (list.length ? '<h2>Your wishes</h2><table>' : '') + [...now.out[i].includes(RARE) ? [RARE] : [], ...list].map(wish => fits(wish, level, i)
+        ? `<tr><td>✓ ${label(wish.id)}${tag(wish)}<td>${show(wish.id, values[wish.column][i])}`
+        : `<tr class="no"><td>✕ ${label(wish.id)}${tag(wish)}<td>${show(wish.id, values[wish.column][i])}`).join('') + '</table>'
+      + `<h2>Your home</h2><small>${homeText()}</small><table>` + row('price')
+      + row('sold', all < MIN_SOLD || !budget() ? '' : `<br><small>${Math.round(100 * affordable / all)}% of them for ${wanted({ id: 'price', ...range('price') })}</small>`) + '</table>'
+      + (offers.length ? '<h3><span data-help="size" tabindex="0">What you get for your money</span></h3><table>' + offers.map(([price, m2]) => {
+        const text = `<td>${pounds(price)}<td>${show('size', m2)} (${squareFeet(m2)})`
+        return `<tr>${price === budget() ? text.replaceAll('<td>', '<td class="yours">') : text}`
+      }).join('') + '</table>' : '')
+      + `<h3>Price change</h3><table><tr><th>${search.change.years.map(n => `<th>${n} y`).join('')}` + Object.entries(TYPES).map(([type, text]) => `<tr><td><span data-help="price_change_${type}" tabindex="0">${text}</span>`
+        + search.change.years.map(n => `<td>${show('change', values[`price_change_${type}_${n}`][i])}`).join('')).join('') + '</table>'
+      + Object.entries(groups).map(([group, { name, more }]) => {
+        const [main, rare] = [false, true].map(rare => Object.keys(metrics).filter(id => metrics[id].group === group && !metrics[id].years && !!metrics[id].more === rare).map(id => row(id)).join(''))
+        return `<h3>${name}</h3><table>${main}</table>` + (rare && `<details class="more"><summary>More: ${more}</summary><table>${rare}</table></details>`)
+      }).join('')
+      + (from_borough ? '<small>* too little data here, so this is the figure of the borough</small>' : '')
+  }
+
+  // The text behind every "i": what the number means, what the choices mean, and where it comes from.
+  const MUST = {
+    must: 'With the tick, areas without this are left out. Without the tick it is a wish: areas that miss it are still shown, but further down.',
+    must_home: 'With the tick, prices and sales are only for such homes, and areas that hardly have any are left out. Without the tick it is a wish: '
+      + 'all homes count, and areas where at least 4 such homes a year are sold for your price come first.',
+  }
+  function help(id) {
+    if (MUST[id]) return MUST[id]
+    const share = { homes: 'Share of all homes in the area', people: 'Share of all residents', origin: 'Share of all residents' }
+    const { group, about = share[group], source, unit, good, at_least, filter } = layers[id] ?? search[id]
+    const how = filter === false || id in search && id !== 'change' || unit === 'minutes' ? ''
+      : at_least ? 'An area fits if at least half of its homes have that many nearby.'
+      : unit === 'homes' && good === 'high' ? '“Most homes” means at least half of them, “nearly all” at least 80%.'
+      : unit === 'homes' ? '“Few homes” means at most 20% of them, “hardly any” at most 5%.'
+      : good ? 'Average is the middle of all wards: half are above it, half below.' : 'Drag the two handles to set the lowest and highest value you want. The bars show how many wards have each value.'
+    return `${about ? about.replace(/\.?$/, '. ') : ''}${how}<small>${sources[source].name}, ${sources[source].date}</small>`
+  }
+
+  // ---- The map and all events ----
+
+  const map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', attributionControl: { compact: true },
+    bounds: [[-0.75, 51.2], [0.45, 51.8]], fitBoundsOptions: { padding: { left: 364, right: 350 } },
+  })
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false })
+  map.on('load', () => {
+    const labels = map.getStyle().layers.find(l => l.type === 'symbol').id
+    for (const l in data) {
+      map.addSource(l, { type: 'geojson', data: `/dist/${l}.geojson`, promoteId: 'id' })
+      map.addLayer({ id: `${l}-fill`, source: l, type: 'fill', paint: {
+        'fill-color': ['coalesce', ['feature-state', 'colour'], MISSING], 'fill-opacity': ['coalesce', ['feature-state', 'strength'], 0] } }, labels)
+      map.addLayer({ id: `${l}-line`, source: l, type: 'line', paint: { 'line-color': '#fff', 'line-width': 1 } }, labels)
+      map.addLayer({ id: `${l}-outline`, source: l, type: 'line', paint: { 'line-color': '#1a1a1a',
+        'line-width': ['case', ['boolean', ['feature-state', 'outline'], false], 2, 0] } }, labels)
+      map.on('mousemove', `${l}-fill`, e => {
+        const { id, name, values } = data[l], i = id.indexOf(e.features[0].id), reasons = now.out[i], missed = reasons.length ? reasons : now.misses[i]
+        const text = now.shown !== 'match' ? show(now.shown, values[column(now.shown)][i]) : !missed.length ? 'Fits everything'
+          : missed.length > 2 ? `Misses ${missed.length} ${reasons.length ? 'must-haves' : 'wishes'}`
+          : (reasons.length ? 'Misses a must-have<br>' : '') + missed.map(wish => `✕ ${label(wish.id)}: ${show(wish.id, values[wish.column][i])}`).join('<br>')
+        popup.setLngLat(e.lngLat).setHTML(`<b>${name[i]}</b><br>${text}`).addTo(map)
+      })
+      map.on('mouseleave', `${l}-fill`, () => popup.remove())
+      map.on('click', `${l}-fill`, e => open(e.features[0].id))
+    }
+    read()
+  })
+  function open(id) {
+    area = id
+    draw()
+    $('results').scrollTop = 0
+  }
+
+  $('example').href = `#${EXAMPLE}`
+  addEventListener('hashchange', read)
+  $('filters').onsubmit = e => e.preventDefault()
+  addEventListener('input', e => {
+    if (e.target.name === 'level') area = null
+    if (e.target.id === 'layer') layer = e.target.value
+    if (e.target.name || e.target.id === 'layer') draw()
+  })
+  $('station').onchange = async e => {
+    const station = stations.find(s => s.name === e.target.value)
+    if (!station) return
+    e.target.value = ''
+    if (!layers[`to_${station.id}`]) await addStation(station.id)
+    draw()
+  }
+  addEventListener('click', e => {
+    const { show, remove, back, area: row } = e.target.closest('[data-show], [data-remove], [data-back], [data-area]')?.dataset ?? {}
+    if (remove) { delete layers[remove]; document.querySelector(`.filter[data-id=${remove}]`).remove() }
+    if (show) layer = show
+    if (row || back != null) open(row)
+    else if (show || remove) draw()
+  })
+  for (const event of ['mouseover', 'focusin', 'click']) addEventListener(event, e => {
+    const target = e.target.closest?.('[data-help]')
+    $('tip').hidden = !target
+    if (!target) return
+    $('tip').innerHTML = help(target.dataset.help)
+    const { left, top, bottom } = target.getBoundingClientRect(), height = $('tip').offsetHeight
+    $('tip').style.left = `${Math.min(left, innerWidth - 282)}px`
+    $('tip').style.top = `${bottom + 8 + height > innerHeight ? top - 8 - height : bottom + 8}px`
+  })
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('tip').hidden = true })
+</script>
+</html>

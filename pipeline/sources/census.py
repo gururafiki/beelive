@@ -1,0 +1,110 @@
+"""Homes, people and jobs from the 2021 census (ONS, via Nomis)."""
+
+from pipeline.common import TABLES, fetch, save
+
+# topic: {metric: labels to add up}. Everything is a share of the topic's total.
+TOPICS = {
+    "ts054": {  # who owns or rents
+        "owned": ["Owned"],
+        "social_rent": ["Social rented"],
+        "private_rent": ["Private rented"],
+    },
+    "ts044": {  # type of home
+        "detached": ["Detached"],
+        "semi_detached": ["Semi-detached"],
+        "terraced": ["Terraced"],
+        "flats": [
+            "In a purpose-built block of flats or tenement",
+            "Part of a converted or shared house, including bedsits",
+            "Part of another converted building, for example, former school, church or warehouse",
+            "In a commercial building, for example, in an office building, hotel or over a shop",
+        ],
+    },
+    "ts045": {  # cars
+        "no_car": ["No cars or vans in household"],
+        "two_cars": ["2 cars or vans in household", "3 or more cars or vans in household"],
+    },
+    "ts003": {  # who lives together
+        "families": [
+            "Single family household: Married or civil partnership couple: Dependent children",
+            "Single family household: Cohabiting couple family: With dependent children",
+            "Single family household: Lone parent family: With dependent children",
+            "Other household types: With dependent children",
+        ],
+        "living_alone": ["One person household"],
+    },
+    "ts007a": {  # age
+        "under_5": ["Aged 4 years and under"],
+        "age_5_to_14": ["Aged 5 to 9 years", "Aged 10 to 14 years"],
+        "age_20_to_34": ["Aged 20 to 24 years", "Aged 25 to 29 years", "Aged 30 to 34 years"],
+        "over_65": [
+            "Aged 65 to 69 years", "Aged 70 to 74 years", "Aged 75 to 79 years",
+            "Aged 80 to 84 years", "Aged 85 years and over",
+        ],
+    },
+    "ts067": {  # education
+        "degree": ["Level 4 qualifications and above"],
+        "no_qualifications": ["No qualifications"],
+    },
+    "ts063": {  # jobs
+        "professionals": ["1. Managers, directors and senior officials", "2. Professional occupations"],
+        "manual_jobs": ["8. Process, plant and machine operatives", "9. Elementary occupations"],
+    },
+    "ts004": {  # country of birth
+        "born_uk": ["Europe: United Kingdom"],
+        "born_europe": ["Europe: EU countries", "Europe: Non-EU countries"],
+        "born_uk_or_europe": ["Europe: United Kingdom", "Europe: EU countries", "Europe: Non-EU countries"],
+        "born_asia": ["Middle East and Asia"],
+        "born_africa": ["Africa"],
+        "born_americas": ["The Americas and the Caribbean"],
+    },
+    "ts021": {  # ethnic group
+        "white_british": ["White: English, Welsh, Scottish, Northern Irish or British"],
+        "white_other": [
+            "White: Irish", "White: Gypsy or Irish Traveller", "White: Roma", "White: Other White",
+        ],
+        "asian": ["Asian, Asian British or Asian Welsh"],
+        "black": ["Black, Black British, Black Welsh, Caribbean or African"],
+        "mixed": ["Mixed or Multiple ethnic groups"],
+        "other_ethnic": ["Other ethnic group"],
+    },
+    "ts030": {  # religion
+        "no_religion": ["No religion"],
+        "christian": ["Christian"],
+        "muslim": ["Muslim"],
+        "hindu": ["Hindu"],
+        "jewish": ["Jewish"],
+        "sikh": ["Sikh"],
+        "buddhist": ["Buddhist"],
+    },
+}
+
+
+def run(con):
+    con.execute("CREATE TABLE wanted (topic VARCHAR, metric VARCHAR, label VARCHAR)")
+    con.executemany("INSERT INTO wanted VALUES (?, ?, ?)", [
+        (topic, metric, label)
+        for topic, metrics in TOPICS.items() for metric, labels in metrics.items() for label in labels
+    ])
+    con.execute("CREATE TABLE census (topic VARCHAR, lsoa VARCHAR, label VARCHAR, n BIGINT)")
+    for topic in TOPICS:
+        zip = fetch(f"https://www.nomisweb.co.uk/output/census/2021/census2021-{topic}.zip", f"census/{topic}.zip")
+        # Labels look like "Age: Total" or "Age: Aged 5 to 9 years; measures: Value".
+        con.execute(f"""
+            INSERT INTO census
+            SELECT '{topic}', "geography code", trim(regexp_replace(label, '^[^:]+: |; measures: Value$', '', 'g')), n
+            FROM (UNPIVOT (FROM read_csv('zip://{zip}/*lsoa.csv') SEMI JOIN areas ON "geography code" = lsoa)
+                  ON COLUMNS(* EXCLUDE (date, geography, "geography code")) INTO NAME label VALUE n)
+        """)
+    missing = con.execute("SELECT * FROM wanted ANTI JOIN census USING (topic, label)").fetchall()
+    assert not missing, f"The census has no column for {missing}"
+
+    save(con, """
+        SELECT c.lsoa, w.metric, sum(c.n)::INT AS num, any_value(total.n)::INT AS den
+        FROM census c
+        JOIN wanted w USING (topic, label)
+        JOIN census total ON total.topic = c.topic AND total.lsoa = c.lsoa
+                         AND (total.label = 'Total' OR starts_with(total.label, 'Total: '))
+        GROUP BY ALL
+    """, TABLES / "neighbourhood/census.parquet")
+    return "March 2021"

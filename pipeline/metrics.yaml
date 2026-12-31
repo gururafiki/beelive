@@ -1,0 +1,297 @@
+# Every filter in the app. To add one: an entry here, plus a file in sources/ that fills it.
+#
+#   name      what the user reads. The value follows it: "Park within 500 m: 72% of homes"
+#   about     the help text: what we count, where and when
+#   unit      how the app shows the number (the list is in build.py)
+#   word      for the units "number" and "better_than": "1,950 patients", "cleaner than 60% of England"
+#   good      which end most buyers want: high or low. Leave it out for neutral facts:
+#             the app shows and filters them, but never scores them
+#   at_least  for things to count, like schools: the numbers a user can ask for. The value is the
+#             share of homes that have at least so many nearby
+#   years     for price changes: over how many years
+#   more      true for less common filters. The app shows them after a click on "More"
+#   filter    false for facts that the app only shows
+#   gaps      why some areas have no number. Without it, a missing number is a mistake
+
+# The sections of the app. `about` says what is inside while a section is closed, and `more` what is behind "More",
+# so that nobody has to guess where a filter is.
+groups:
+  prices: {name: Prices}
+  schools: {name: Schools, open: true, about: "Outstanding schools, results, grammar schools", more: "good schools, top results, nurseries, private schools"}
+  green: {name: Quiet and green, open: true, about: "Noise, closes, parks, playgrounds, gardens", more: "woods, water, clean air, trains, planes"}
+  nearby: {name: "Stations, shops and services", about: "Stations, supermarkets, cafés, pubs, gyms, doctors", more: "pharmacies, libraries, broadband, life without a car"}
+  safety: {name: Safety, about: "Crime, its trend, burglary, road accidents", more: "violence, robbery, car crime, anti-social behaviour"}
+  homes: {name: Homes in the area, about: "Period homes by age, listed buildings, how built-up it is, owners, social housing", more: "homes since 1945, house types, sizes, energy, cars"}
+  people: {name: People, about: "Income, affluence, families, degrees", more: "age groups, jobs, living alone"}
+  origin: {name: Origin and religion, about: "Countries of birth, ethnic groups, religions"}
+
+licences:
+  OGL: {name: Open Government Licence v3.0, url: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"}
+  ODbL: {name: Open Database License, url: "https://opendatacommons.org/licenses/odbl/"}
+  TfL: {name: Transport for London open data terms, url: "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service"}
+  Rail: {name: Rail Delivery Group and National Rail Enquiries data licences, url: "https://raildata.org.uk/"}
+
+sources:
+  areas:
+    name: Boundaries and postcodes, ONS
+    url: https://geoportal.statistics.gov.uk
+    licences: [OGL]
+    credit: >-
+      Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
+      Contains OS data © Crown copyright and database right 2026.
+      Contains Royal Mail data © Royal Mail copyright and database right 2026.
+  prices:
+    name: HM Land Registry, UCL
+    url: https://www.gov.uk/government/statistical-data-sets/price-paid-data-downloads
+    licences: [OGL]
+    credit: >-
+      Contains HM Land Registry data © Crown copyright and database right 2026.
+      This data is licensed under the Open Government Licence v3.0.
+      Floor areas and rooms: Bin Chi, Adam Dennett, Thomas Oléron-Evans and Robin Morphet, UCL.
+  homes:
+    name: Council tax records, Valuation Office Agency
+    url: https://www.gov.uk/government/collections/valuation-office-agency-council-tax-statistics
+    licences: [OGL]
+    credit: "Source: Valuation Office Agency, licensed under the Open Government Licence v3.0."
+  heritage:
+    name: National Heritage List, Historic England
+    url: https://historicengland.org.uk/listing/the-list/
+    licences: [OGL]
+    credit: >-
+      © Historic England 2026. Contains Ordnance Survey data © Crown copyright and database right 2026. The Historic
+      England GIS Data contained in this material was obtained in the month given as its date. The most publicly
+      available up to date Historic England GIS Data can be obtained from HistoricEngland.org.uk.
+  commute:
+    name: National rail, Tube and bus timetables
+    url: https://planarnetwork.github.io/gb-transit/
+    licences: [Rail, TfL, OGL, ODbL]
+    credit: >-
+      Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data ©
+      and database rights 2019. Rail times: Rail Delivery Group and National Rail Enquiries. Bus times: Department for
+      Transport, licensed under the Open Government Licence v3.0. Streets: © OpenStreetMap contributors.
+  streets:
+    name: OpenStreetMap
+    url: https://www.openstreetmap.org/copyright
+    licences: [ODbL]
+    credit: "© OpenStreetMap contributors"
+  noise:
+    name: Noise maps, Defra and Department for Transport
+    url: https://www.gov.uk/government/publications/strategic-noise-mapping-2019
+    licences: [OGL]
+    credit: "© Crown copyright. Contains public sector information licensed under the Open Government Licence v3.0."
+  schools:
+    name: Department for Education and Ofsted
+    url: https://explore-education-statistics.service.gov.uk
+    licences: [OGL]
+    credit: "Contains public sector information licensed under the Open Government Licence v3.0."
+  places:
+    name: OpenStreetMap and OS Open Greenspace
+    url: https://www.openstreetmap.org/copyright
+    licences: [ODbL, OGL]
+    credit: "© OpenStreetMap contributors. Contains OS data © Crown copyright and database right 2026."
+  crime:
+    name: police.uk
+    url: https://data.police.uk
+    licences: [OGL]
+    credit: "Contains public sector information licensed under the Open Government Licence v3.0."
+  income:
+    name: Income estimates for small areas, ONS
+    url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/smallareaincomeestimatesformiddlelayersuperoutputareasenglandandwales
+    licences: [OGL]
+    credit: "Source: Office for National Statistics licensed under the Open Government Licence v.3.0."
+  deprivation:
+    name: English Indices of Deprivation, MHCLG
+    url: https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025
+    licences: [OGL]
+    credit: "Contains public sector information licensed under the Open Government Licence v3.0."
+  census:
+    name: Census 2021, ONS
+    url: https://www.nomisweb.co.uk/sources/census_2021
+    licences: [OGL]
+    credit: "Source: Office for National Statistics licensed under the Open Government Licence v.3.0."
+
+# These depend on the home and the places that the user chooses, so the app works them out itself.
+search:
+  type:
+    name: Type of home
+    source: prices
+    about: >-
+      Pick one or more. Without a choice, all types count. An end-of-terrace house counts as terraced, a maisonette as
+      a flat, and a bungalow as detached, semi or terraced.
+  built:
+    name: Built
+    source: prices
+    about: >-
+      Pick one or more. Georgian and Victorian homes are from before 1900, Edwardian ones from 1900 to 1918, and newer
+      ones from 2003 on. No open source tells Georgian from Victorian, but many listed buildings are a good sign of
+      Georgian streets: see “Homes in the area”. The ages are estimates, and about 1 in 7 old homes is in the wrong group.
+  bedrooms:
+    name: Bedrooms
+    source: prices
+    rooms: {2: 3, 3: 4, 4: 6, 5: 8}  # the smallest number of rooms that counts as so many bedrooms
+    about: >-
+      Sold prices come without bedrooms, so we estimate them from the rooms on the energy certificate: 3 rooms count
+      as 2 bedrooms, 4 or 5 as 3, 6 or 7 as 4, and 8 or more as 5. New homes often have no rooms there, so we go by
+      modern homes of the same type and floor area.
+  size:
+    name: Size for your money
+    source: prices
+    unit: m2
+    good: high
+    gaps: Hardly any such homes at this price
+    about: >-
+      The floor area on the energy certificate: everything inside the outer walls, with a converted loft, but without
+      an unheated garage. If you choose a size, the price is that of a home just this big, worked out from the 50 sales in
+      the area that are closest in size. Size for your money is the biggest size that usually costs no more than your
+      highest price. “120+ m²” means that hardly any bigger homes are sold there.
+  price:
+    name: Typical price
+    source: prices
+    unit: pounds
+    good: low
+    gaps: Fewer than 4 such homes sold per year
+    about: >-
+      What homes like yours sell for here: half cost less, half cost more. We use sales from
+      November 2019 to October 2024 and convert them to today's prices. Newer sales can't be used yet, because their
+      size isn't published.
+  change:
+    name: Price change
+    source: prices
+    unit: change
+    good: high
+    years: &years [1, 2, 3, 5, 10]
+    gaps: Fewer than 4 such homes sold per year
+    about: >-
+      How much homes of the types you chose went up or down in price here. It is the official index of the borough for
+      each type, adjusted with homes in the ward that were sold more than once. With several types, each counts as
+      often as it was sold here.
+  sold:
+    name: Homes like yours sold per year
+    source: prices
+    unit: per_year
+    good: high
+    about: >-
+      How many homes like yours are sold here in a usual year, so how much choice you will have. It is the average from
+      November 2019 to October 2024. Once you describe your home, areas with fewer than 4 a year are left out,
+      because there is hardly anything to buy.
+  minutes:
+    name: Journey
+    source: commute
+    unit: minutes
+    good: low
+    gaps: No connection within 2 hours
+    about: >-
+      The way home from this station to your door by train, Tube, bus, tram and on foot. It is the middle of all
+      departures between 17:30 and 18:30 on a weekday.
+
+metrics:
+  price_detached:   {group: prices, source: prices, unit: pounds, good: low, filter: false, name: Price of a detached house, about: "Any size: half of those sold in the last three years cost less, half cost more, in today's prices", gaps: Fewer than 20 were sold in the whole borough}
+  price_semi:       {group: prices, source: prices, unit: pounds, good: low, filter: false, name: Price of a semi, about: "Any size: half of those sold in the last three years cost less, half cost more, in today's prices", gaps: Fewer than 20 were sold in the whole borough}
+  price_terraced:   {group: prices, source: prices, unit: pounds, good: low, filter: false, name: Price of a terraced house, about: "Any size: half of those sold in the last three years cost less, half cost more, in today's prices", gaps: Fewer than 20 were sold in the whole borough}
+  price_flat:       {group: prices, source: prices, unit: pounds, good: low, filter: false, name: Price of a flat, about: "Any size: half of those sold in the last three years cost less, half cost more, in today's prices"}
+  price_per_m2:     {group: prices, source: prices, unit: pounds_per_m2, good: low, filter: false, name: Price per m², about: "All types of homes sold from November 2019 to October 2024, in today's prices"}
+  price_change_detached: {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of detached houses, about: "Official index of the borough for detached houses, adjusted with houses in the ward that were sold more than once"}
+  price_change_semi:     {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of semis, about: "Official index of the borough for semi-detached houses, adjusted with houses in the ward that were sold more than once"}
+  price_change_terraced: {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of terraced houses, about: "Official index of the borough for terraced houses, adjusted with houses in the ward that were sold more than once"}
+  price_change_flat:     {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of flats, about: "Official index of the borough for flats, adjusted with flats in the ward that were sold more than once"}
+
+  outstanding_primary:   {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], name: Outstanding primary schools within 1 km, about: "State schools that Ofsted rated outstanding at the last inspection. With the new report cards, a school counts if its results and its teaching are both a 'strong standard' or better"}
+  primary_results:       {group: schools, source: schools, unit: percent, good: high, name: Primary school results, about: "Pupils who reach the expected level in reading, writing and maths at age 11. We take the 3 state schools nearest to each home and their last 3 years"}
+  outstanding_secondary: {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], name: Outstanding secondary schools within 3 km, about: "State schools that Ofsted rated outstanding at the last inspection. With the new report cards, a school counts if its results and its teaching are both a 'strong standard' or better"}
+  secondary_results:     {group: schools, source: schools, unit: points, good: high, name: Secondary school results, about: "GCSE points in 8 subjects (Attainment 8), about 46 on average in England. We take the 3 state schools nearest to each home and their last 3 years"}
+  grammar_schools:       {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], name: Grammar schools within 8 km, about: State schools that choose their pupils with an entrance test}
+  good_primary:          {group: schools, source: schools, unit: homes, good: high, at_least: [1, 3, 5], more: true, name: Good primary schools within 1 km, about: "State schools that Ofsted rated good or outstanding at the last inspection. With the new report cards, a school counts if neither its results nor its teaching need attention"}
+  good_secondary:        {group: schools, source: schools, unit: homes, good: high, at_least: [1, 3, 5], more: true, name: Good secondary schools within 3 km, about: "State schools that Ofsted rated good or outstanding at the last inspection. With the new report cards, a school counts if neither its results nor its teaching need attention"}
+  top_primary:           {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], more: true, name: Primary schools with top results within 1 km, about: "State schools whose results at age 11 are in the best quarter of England"}
+  top_secondary:         {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], more: true, name: Secondary schools with top results within 3 km, about: "State schools whose GCSE results are in the best quarter of England"}
+  nurseries:             {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], more: true, name: State nurseries within 1 km, about: "Nursery schools and nursery classes in state schools. Private nurseries are not included"}
+  private_schools:       {group: schools, source: schools, unit: homes, good: high, at_least: [1, 3, 10], more: true, name: Private schools within 3 km, about: "Schools with fees, for any age, without special schools"}
+
+  quiet:             {group: green, source: deprivation, unit: homes, good: high, name: Away from traffic noise, about: "Less than 55 decibels outside, averaged over day and night. It covers all public roads, railways and airports, and was calculated for 2021, when fewer planes flew than today"}
+  closes:            {group: green, source: streets, unit: percent, good: high, name: Homes in a close or cul-de-sac, about: "Homes on a street with only one way in, so that nobody drives through. A small estate behind a single entrance counts too"}
+  park:              {group: green, source: places, unit: homes, good: high, name: Park within 500 m, about: "In a straight line to the entrance of a public park of 2 hectares or more, about three football pitches"}
+  playgrounds:       {group: green, source: places, unit: homes, good: high, at_least: [1, 2, 3], name: Playgrounds within 500 m, about: "In a straight line, as marked on OpenStreetMap. Some may be missing"}
+  gardens:           {group: green, source: deprivation, unit: score, good: high, name: Private gardens, about: "100 means that every home has a garden of 120 m² or more, as is usual for a house in England. A home without a garden counts as 0. For flats a shared garden counts, but a balcony doesn't"}
+  woods:             {group: green, source: places, unit: homes, good: high, more: true, name: Woods within 500 m, about: "In a straight line to a wood of 4 hectares or more, as marked on OpenStreetMap. Some woods are private"}
+  water:             {group: green, source: places, unit: homes, good: high, more: true, name: "River, canal or lake within 500 m", about: "In a straight line, as marked on OpenStreetMap. A lake counts from 1 hectare on"}
+  clean_air:         {group: green, source: deprivation, unit: better_than, word: cleaner, good: high, more: true, name: Clean air, about: "Nitrogen dioxide, fine dust and two other pollutants in 2023. They are calculated per square kilometre, so a busy road next to a home doesn't show"}
+  rail_noise:        {group: green, source: noise, unit: homes, good: low, more: true, name: Railway noise, about: "55 decibels or more outside from trains, in 2017. Tube, DLR and trams are not in the noise maps"}
+  plane_noise:       {group: green, source: noise, unit: homes, good: low, more: true, name: Aircraft noise, about: "57 decibels or more by day, or 48 at night, near Heathrow, Gatwick and Stansted, in 2015"}
+
+  stations:          {group: nearby, source: commute, unit: homes, good: high, at_least: [1, 2, 3], name: Stations within 1 km, about: "In a straight line to a station with trains, Tube, DLR or trams"}
+  tube:              {group: nearby, source: commute, unit: homes, good: high, name: Tube station within 1 km, about: "In a straight line, about 15 minutes on foot. The Overground, the Elizabeth line, the DLR and trams don't count as Tube"}
+  supermarkets:      {group: nearby, source: places, unit: homes, good: high, at_least: [1, 3, 5], name: Supermarkets within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  cafes_restaurants: {group: nearby, source: places, unit: homes, good: high, at_least: [5, 20, 50], name: Cafés and restaurants within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  pubs:              {group: nearby, source: places, unit: homes, good: high, at_least: [1, 3, 10], name: Pubs within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  gyms:              {group: nearby, source: places, unit: homes, good: high, at_least: [1, 3, 5], name: Gyms and sports centres within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  doctors:           {group: nearby, source: places, unit: homes, good: high, at_least: [1, 2, 3], name: Doctors within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  pharmacies:        {group: nearby, source: places, unit: homes, good: high, at_least: [1, 3, 5], more: true, name: Pharmacies within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  libraries:         {group: nearby, source: places, unit: homes, good: high, more: true, name: Library within 1 km, about: "In a straight line, as marked on OpenStreetMap"}
+  patients_per_gp:   {group: nearby, source: deprivation, unit: number, word: patients, good: low, more: true, name: Patients per GP, about: "Patients for each full-time doctor at the practices that people here use, in November 2024. About 1,950 are usual in England"}
+  broadband:         {group: nearby, source: deprivation, unit: better_than, word: faster, good: high, more: true, name: Broadband speed, about: "Average download and upload speed of the lines in use, in December 2024"}
+  connected:         {group: nearby, source: deprivation, unit: score, good: high, more: true, name: Life without a car, about: "How well you reach shops, schools, doctors, jobs and leisure on foot, by bike and by public transport. 100 is the best. The Department for Transport calculates it"}
+
+  crime:            {group: safety, source: crime, unit: per_1000, good: low, name: All crime, about: "Recorded by the police in 12 months, per 1,000 residents. Town centres look worse than they are, because visitors don't count as residents. Crimes on trains and in stations are missing"}
+  burglary:         {group: safety, source: crime, unit: per_1000, good: low, name: Burglary, about: "Recorded by the police in 12 months, per 1,000 residents"}
+  crime_change:     {group: safety, source: crime, unit: change, good: low, name: Crime compared with 2 years ago, about: "All crime in the last 12 months, compared with the same months two years earlier. In a single ward, up to 10% more or less can be chance"}
+  safe_roads:       {group: safety, source: deprivation, unit: better_than, word: safer, good: high, name: Road safety, about: "People hurt by traffic while walking or cycling from 2019 to 2023, compared with how many live or work here"}
+  violence:         {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Violence and sexual offences, about: "Recorded by the police in 12 months, per 1,000 residents"}
+  street_theft:     {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Robbery and theft from people, about: "Recorded by the police in 12 months, per 1,000 residents"}
+  vehicle_crime:    {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Vehicle crime, about: "Recorded by the police in 12 months, per 1,000 residents"}
+  antisocial:       {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Anti-social behaviour, about: "Reports to the police in 12 months, per 1,000 residents"}
+
+  period_homes:     {group: homes, source: homes, unit: percent, name: Period homes, about: "Built before 1919: Georgian, Victorian and Edwardian homes together"}
+  built_before_1900: {group: homes, source: homes, unit: percent, name: Georgian and Victorian homes, about: "Built before 1900. No open source tells the two apart, but many listed buildings are a good sign of Georgian streets"}
+  built_1900_1918:  {group: homes, source: homes, unit: percent, name: Edwardian homes, about: Built from 1900 to 1918}
+  built_1919_1939:  {group: homes, source: homes, unit: percent, name: 1920s and 1930s homes, about: Built from 1919 to 1939}
+  listed_buildings: {group: homes, source: heritage, unit: homes, good: high, at_least: [5, 20, 50], name: Listed buildings within 500 m, about: "Historic buildings that are protected by law, in a straight line. Most well-kept buildings from before 1850 are listed, so 20 or more are a good sign of Georgian or even older streets. A listed terrace can count as one"}
+  homes_nearby:     {group: homes, source: areas, unit: number, word: homes, name: How built-up it is, about: "The number of homes within 500 m of a home here, on average. A village has a few hundred, a suburb about 1,500 and the inner city 3,000 or more"}
+  owned:            {group: homes, source: census, unit: percent, name: Owner-occupied homes, about: "Homes that belong to the people who live in them, with or without a mortgage"}
+  social_rent:      {group: homes, source: census, unit: percent, name: Social housing, about: Homes rented from a council or housing association}
+  private_rent:     {group: homes, source: census, unit: percent, name: Privately rented homes}
+  built_1945_1982:  {group: homes, source: homes, unit: percent, more: true, name: 1950s to 1970s homes, about: Built from 1945 to 1982}
+  built_1983_1999:  {group: homes, source: homes, unit: percent, more: true, name: 1980s and 1990s homes, about: Built from 1983 to 1999}
+  built_since_2000: {group: homes, source: homes, unit: percent, more: true, name: Homes built since 2000}
+  min_3_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 3+ bedrooms}
+  min_4_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 4+ bedrooms}
+  detached:         {group: homes, source: census, unit: percent, more: true, name: Detached houses}
+  semi_detached:    {group: homes, source: census, unit: percent, more: true, name: Semi-detached houses}
+  terraced:         {group: homes, source: census, unit: percent, more: true, name: Terraced houses}
+  flats:            {group: homes, source: census, unit: percent, more: true, name: Flats}
+  bungalows:        {group: homes, source: homes, unit: percent, more: true, name: Bungalows, about: "In the census they are part of the houses"}
+  energy:           {group: homes, source: deprivation, unit: energy, good: high, more: true, name: Energy efficiency, about: "Average of the energy certificates: A is the best, G the worst. Homes without a certificate count like similar homes nearby"}
+  no_car:           {group: homes, source: census, unit: percent, more: true, name: Households without a car}
+  two_cars:         {group: homes, source: census, unit: percent, more: true, name: Households with 2+ cars, about: A hint at how many homes have parking}
+
+  income:           {group: people, source: income, unit: pounds, good: high, name: Household income, about: "Estimated average per year, before tax"}
+  better_off_than:  {group: people, source: deprivation, unit: better_than, word: better off, good: high, name: Affluence, about: "Share of England's neighbourhoods that are more deprived. It combines income, jobs, health, education, crime and housing"}
+  families:         {group: people, source: census, unit: percent, name: Families with children, about: Households with children up to 18 who depend on their parents}
+  degree:           {group: people, source: census, unit: percent, name: People with a degree, about: "Aged 16 and over, with a degree or similar qualification (level 4 or above)"}
+  living_alone:     {group: people, source: census, unit: percent, more: true, name: People living alone, about: Households with one person}
+  under_5:          {group: people, source: census, unit: percent, more: true, name: Children under 5}
+  age_5_to_14:      {group: people, source: census, unit: percent, more: true, name: Children aged 5 to 14}
+  age_20_to_34:     {group: people, source: census, unit: percent, more: true, name: Adults aged 20 to 34}
+  over_65:          {group: people, source: census, unit: percent, more: true, name: People aged 65 and over}
+  no_qualifications: {group: people, source: census, unit: percent, more: true, name: People without qualifications, about: Aged 16 and over}
+  professionals:    {group: people, source: census, unit: percent, more: true, name: Managers and professionals, about: Share of people in work}
+  manual_jobs:      {group: people, source: census, unit: percent, more: true, name: Manual jobs, about: "Drivers, machine operators and basic jobs such as cleaning: share of people in work"}
+
+  born_uk:          {group: origin, source: census, unit: percent, name: Born in the UK}
+  born_europe:      {group: origin, source: census, unit: percent, name: Born elsewhere in Europe}
+  born_uk_or_europe: {group: origin, source: census, unit: percent, name: Born in the UK or elsewhere in Europe}
+  born_asia:        {group: origin, source: census, unit: percent, name: Born in the Middle East or Asia}
+  born_africa:      {group: origin, source: census, unit: percent, name: Born in Africa}
+  born_americas:    {group: origin, source: census, unit: percent, name: Born in the Americas or Caribbean}
+  white_british:    {group: origin, source: census, unit: percent, name: White British}
+  white_other:      {group: origin, source: census, unit: percent, name: White other, about: "White Irish, European and other white backgrounds"}
+  asian:            {group: origin, source: census, unit: percent, name: Asian or Asian British}
+  black:            {group: origin, source: census, unit: percent, name: "Black, Black British, Caribbean or African"}
+  mixed:            {group: origin, source: census, unit: percent, name: Mixed ethnic groups}
+  other_ethnic:     {group: origin, source: census, unit: percent, name: Other ethnic groups}
+  no_religion:      {group: origin, source: census, unit: percent, name: No religion}
+  christian:        {group: origin, source: census, unit: percent, name: Christian}
+  muslim:           {group: origin, source: census, unit: percent, name: Muslim}
+  hindu:            {group: origin, source: census, unit: percent, name: Hindu}
+  jewish:           {group: origin, source: census, unit: percent, name: Jewish}
+  sikh:             {group: origin, source: census, unit: percent, name: Sikh}
+  buddhist:         {group: origin, source: census, unit: percent, name: Buddhist}

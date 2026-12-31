@@ -1,0 +1,15 @@
+# Downloads and working files: several GB, rebuilt by `uv run beelive data`
+data/
+# Built from tables/ by `uv run beelive build`
+dist/
+
+# Private notes, only on my computer
+initial-requirements.md
+family-search.md
+pipeline/tests/test_family.py
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

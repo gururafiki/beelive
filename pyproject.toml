@@ -1,0 +1,31 @@
+[project]
+name = "beelive"
+version = "0.1.0"
+description = "Find a lovely place to live in and around London, from open data"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "duckdb==2.0.1",
+  "pyyaml>=6,<7",
+]
+
+[project.scripts]
+beelive = "pipeline.cli:main"
+
+# Heavy tools that only one step needs, so the monthly refresh installs without them.
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+noise = ["rasterio==1.5.2", "shapely>=2,<3", "pandas>=3,<4"]
+commute = ["r5py==1.1.7", "osmium>=4"]   # r5py also needs Java 21
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["pipeline/tests"]
+
+[tool.ruff]
+line-length = 110
