@@ -11,6 +11,7 @@ BUILT = {
     "built_1945_1982": ["bp_1945_1954", "bp_1955_1964", "bp_1965_1972", "bp_1973_1982"],
     "built_1983_1999": ["bp_1983_1992", "bp_1993_1999"],
     "built_since_2000": ["bp_2000_2008", *(f"bp_{year}" for year in range(2009, 2027))],
+    "built_since_2021": [f"bp_{year}" for year in range(2021, 2027)],
     "period_homes": ["bp_pre_1900", "bp_1900_1918"],
 }
 BEDROOMS = {

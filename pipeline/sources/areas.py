@@ -26,10 +26,10 @@ def run(con):
     return f"May 20{config()['wards_edition']}"
 
 
-def arcgis_pages(service: str, name: str, order: str, **params) -> str:
-    """Download all rows of an ONS map service for our districts. Returns a glob of the files."""
+def arcgis_pages(service: str, name: str, order: str, year: str | None = None, **params) -> str:
+    """Download all rows of an ONS map service for our districts, as they were in `year`. Returns a glob of the files."""
     codes = ",".join(f"'{code}'" for code in config()["districts"])
-    lad = f"LAD{config()['wards_edition']}CD"
+    lad = f"LAD{year or config()['wards_edition']}CD"
     offset = 0
     while True:
         query = dict(where=f"{lad} IN ({codes})", outFields="*", orderByFields=order,

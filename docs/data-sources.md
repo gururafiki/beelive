@@ -13,10 +13,18 @@ Everything here is free and open. Exact names, links and credit lines are in
 | Better or worse off | English Indices of Deprivation | neighbourhood | 2025 | Compared with all of England |
 | Noise from all roads, railways and airports together | The numbers behind that index, from Defra | neighbourhood | 2021 | Few planes flew in 2021, so near Gatwick it shows less noise than usual. It says nothing about a single street |
 | Gardens, clean air, road accidents, energy efficiency, broadband, patients per GP, life without a car | The numbers behind that index | neighbourhood | 2023 or 2024, accidents 2019 to 2023 | Air is calculated per square kilometre. Balconies don't count as gardens. 40% of homes have no energy certificate and are estimated |
-| Building age, bedrooms, bungalows | Council tax records | neighbourhood | March 2026 | Very small counts are hidden |
+| Building age, homes built since 2021, bedrooms, bungalows | Council tax records | neighbourhood | March 2026 | Very small counts are hidden |
 | Listed buildings | National Heritage List, Historic England | exact place | current | A hint at Georgian streets. A listed terrace can count as one building |
 | Prices per type, price change | HM Land Registry: every sale, and the official index | each sale | up to last month, index two months behind | The last two months of sales are incomplete |
 | Typical price by type, bedrooms and size, £/m² | UCL: sales linked to energy certificates (rooms, floor area, building age) | each sale | November 2019 to October 2024 | Newer sales have no size yet. New homes have a floor area but no rooms. Old homes often have the wrong age, so we combine it with council tax records. A new edition appears about once a year |
+| Council tax | Ministry of Housing, Communities and Local Government | borough | April 2026 to March 2027 | For two adults in band D, with everything on the bill. Every March there is a new file at a new address |
+| Rents per number of bedrooms | Price Index of Private Rents, ONS | borough | every month, one month behind | Covers old contracts too, so a new one usually costs more. Nothing for the City of London |
+| Floods from rivers and the sea | Environment Agency | postcode | December 2026, a few times a year | Counts flood walls and barriers |
+| Floods after heavy rain | Environment Agency | borough | November 2026, a few times a year | Streets differ a lot, but below the borough there are only maps |
+| Planned homes | Planning London Datahub, Greater London Authority | each site, London only | every day | An estimate: a renewed plan can count twice, and some plans are never built |
+| Growth areas | Opportunity areas of the London Plan | exact outline, London only | December 2025 | 35 of the 47 areas. The others have no fixed outline yet, for example Bromley, Kingston and Sutton. The help text names them all |
+| More people with a degree | Census 2011 and 2021 | neighbourhood | 2011 to 2021 | The best open sign that better-off people move in, but it ends in 2021 |
+| Proud to live here | Community and Engagement Survey, Department for Culture, Media and Sport | borough | October 2025 to March 2026 | A survey: about 5 points more or less can be chance |
 | Crime and its trend | police.uk | neighbourhood | last 12 months, and the same months two years before | No transport police, so crimes on trains and in stations are missing. City centres look worse than they are, because few people live there |
 | Schools, state nurseries, private schools | Department for Education, Ofsted | each school | last 3 school years, monthly grades | Results and grades for state schools only. "Near" is in a straight line, because catchment areas are not published |
 | Parks | OS Open Greenspace | entrances | twice a year | Public parks only, not woods or commons |
@@ -30,8 +38,7 @@ Everything here is free and open. Exact names, links and credit lines are in
 
 | What | Source | Phase |
 |---|---|---|
-| Flood risk, council tax bills, rents, "proud to live here" survey | Environment Agency, GOV.UK, ONS | 3 |
-| Planned homes, growth areas, conservation areas, approved loft conversions | London planning data. Partly missing outside London | 3 |
+| Conservation areas, approved loft conversions | London planning data. Partly missing outside London | 3 |
 | Noise of a single street | Defra's noise maps of 2022. The server blocks automated downloads, so it needs a request form | 4 |
 | Period, size, energy use and roof of each home | Energy certificates. Needs a free GOV.UK login | 4 |
 
@@ -44,12 +51,13 @@ HM Land Registry also publishes a monthly file that links new sales to property 
 |---|---|---|
 | Homes for sale | Rightmove, Zoopla and OnTheMarket have no free access, and Rightmove prohibits scraping | Link to their search for the area. Decide on paid data in phase 4 |
 | Georgian or Victorian? | Every open source has one group for all homes from before 1900. Colouring London collects building years, but has them for only 1 in 5 buildings in London and none outside | Listed buildings as a hint |
-| Reviews of areas | No open data | Survey results in phase 3, our own reviews in phase 5 |
+| Planned homes outside London | The only open list is the national register of brownfield land. Some councils haven't updated it for years, others leave out how many homes they plan | The app says "Only known in London" |
+| Reviews of areas | No open data | How many residents are proud to live there, and our own reviews in phase 5 |
 | School catchment areas | Each council publishes its own, often as PDF | Show strong schools nearby |
 | Garage, parking or garden of one home | Not in any open data | Hints per area, such as how many households have two cars |
 
 ## Licences
 
 Almost everything uses the Open Government Licence, which allows any use with a credit line. OpenStreetMap uses the
-Open Database License: credit it, and share improvements to its data. Before ever charging for the app, check the
-licence of the rail timetable.
+Open Database License: credit it, and share improvements to its data. The planning data of the Greater London Authority
+is public, but names no licence. Before ever charging for the app, ask them, and check the licence of the rail timetable.

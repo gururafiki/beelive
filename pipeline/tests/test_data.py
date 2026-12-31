@@ -26,6 +26,7 @@ CATALOGUE = load("metrics.json")
 METRICS = CATALOGUE["metrics"]
 ROOMS = {int(bedrooms): rooms for bedrooms, rooms in CATALOGUE["search"]["bedrooms"]["rooms"].items()}
 DATA = {level: load(f"{level}.json") for level in LEVELS}
+LONDON = {name for name, id in zip(DATA["boroughs"]["name"], DATA["boroughs"]["id"]) if id.startswith("E09")}
 
 
 def find(area: str) -> tuple[str, int]:
@@ -81,7 +82,8 @@ def test_every_area_is_there_once(level, count):
 
 
 def test_catalogue_is_complete():
-    known = {"group", "source", "name", "about", "unit", "word", "good", "at_least", "years", "more", "filter", "gaps", "rooms"}
+    known = {"group", "source", "name", "about", "unit", "word", "good", "at_least", "up_to", "few", "many", "none", "years", "bedrooms",
+             "only", "more", "filter", "gaps", "rooms"}
     for name, metric in METRICS.items():
         assert metric["group"] in CATALOGUE["groups"], name
         assert ("word" in metric) == (metric["unit"] in ("number", "better_than")), name
@@ -114,6 +116,10 @@ RANGES = {
     "number": (50, 10_000),
     "pounds": (20_000, 8_000_000),
     "pounds_per_m2": (2_000, 30_000),
+    "pounds_per_year": (900, 3_500),
+    "pounds_per_month": (700, 8_000),
+    "extra": (0, 700),
+    "rise": (-5, 40),
 }
 
 
@@ -123,8 +129,11 @@ def test_values_are_complete_and_sensible(name, metric, level):
     values = DATA[level]["values"][name]
     known = [v for v in values if v is not None]
     assert len(values) == LEVELS[level]
-    allowed = 0.06 * len(values) if metric.get("gaps") else 0
-    assert len(values) - len(known) <= allowed, f"{len(values) - len(known)} areas have no data"
+    if metric.get("only") == "London":
+        assert [v is not None for v in values] == [borough in LONDON for borough in DATA[level]["borough"]]
+    else:
+        allowed = 0.06 * len(values) if metric.get("gaps") else 0
+        assert len(values) - len(known) <= allowed, f"{len(values) - len(known)} areas have no data"
     assert len(set(known)) > 1, "every area has the same value"
     low, high = RANGES[metric["unit"]]
     assert low <= min(known) and max(known) <= high
@@ -152,6 +161,14 @@ def test_housing_matches_published_census(borough, owned, social, private):
     assert value("owned", borough) == pytest.approx(owned, abs=0.15)
     assert value("social_rent", borough) == pytest.approx(social, abs=0.15)
     assert value("private_rent", borough) == pytest.approx(private, abs=0.15)
+
+
+# People with a degree in 2011, as published per borough. We have the share of 2021, and how much it went up since.
+@pytest.mark.parametrize("borough, share", [
+    ("Waltham Forest", 29.99), ("Kingston upon Thames", 41.44), ("Tower Hamlets", 41.03), ("Harlow", 17.63), ("Guildford", 39.52),
+])
+def test_rise_since_the_census_of_2011(borough, share):
+    assert value("degree", borough) - value("more_degrees", borough) == pytest.approx(share, abs=0.15)
 
 
 # Worked out separately, before this pipeline existed: Kingston houses with 5+ rooms on their energy certificate.
@@ -237,6 +254,18 @@ def test_prices_follow_the_official_index():
     assert value("price_flat", "Kensington and Chelsea") > 2 * value("price_flat", "Harlow")
 
 
+def test_every_ward_pays_the_council_tax_of_its_borough():
+    tax = dict(zip(DATA["boroughs"]["name"], DATA["boroughs"]["values"]["council_tax"]))
+    assert DATA["wards"]["values"]["council_tax"] == [tax[borough] for borough in DATA["wards"]["borough"]]
+    assert sorted(tax, key=tax.get)[:2] == ["Wandsworth", "Westminster"]  # known for the lowest council tax in England
+
+
+def test_rents_make_sense():
+    rents = zip(*(DATA["boroughs"]["values"][f"rent_{bedrooms}"] for bedrooms in (1, 2, 3, 4)))
+    assert all(one < two < three < four for one, two, three, four in rents if one)
+    assert value("rent_2", "Kensington and Chelsea") > 2 * value("rent_2", "Harlow")
+
+
 def test_ofsted_grades_are_translated():
     """Ofsted has used three systems in a few years. In London about 1 in 5 primary and 1 in 3 secondary schools are outstanding."""
     for phase, low, high in (("primary", 10, 30), ("secondary", 20, 45)):
@@ -291,7 +320,7 @@ def test_every_big_station_is_there_once():
 def test_noise_makes_sense():
     """Defra counted the people in and around London with 55 decibels or more from trains: 6.0%."""
     homes, loud = DATA["boroughs"]["households"], DATA["boroughs"]["values"]["rail_noise"]
-    london = [i for i, id in enumerate(DATA["boroughs"]["id"]) if id.startswith("E09")]
+    london = [i for i, name in enumerate(DATA["boroughs"]["name"]) if name in LONDON]
     assert sum(loud[i] * homes[i] for i in london) / sum(homes[i] for i in london) == pytest.approx(6, rel=0.25)
     assert value("plane_noise", "Hounslow") > 40
     assert value("plane_noise", "Barnet") == value("plane_noise", "Bromley") == 0
@@ -301,6 +330,27 @@ def test_noise_makes_sense():
     assert all(quiet <= 110 - rail for quiet, rail in zip(wards["quiet"], wards["rail_noise"]))
     assert median(quiet for quiet, plane in zip(wards["quiet"], wards["plane_noise"]) if plane > 90) < 5
     assert value("quiet", "Cranford, Hounslow") < 5 and value("quiet", "Ash and New Ash Green, Sevenoaks") > 80
+
+
+# The Environment Agency publishes these shares per borough. Ours are added up from postcodes, so they differ a little.
+@pytest.mark.parametrize("borough, share", [
+    ("Runnymede", 18.1), ("Windsor and Maidenhead", 8.9), ("Spelthorne", 6.9), ("Kingston upon Thames", 4.9), ("Lewisham", 2.9), ("Camden", 0),
+])
+def test_river_floods_match_the_official_shares(borough, share):
+    assert value("flood_rivers", borough) == pytest.approx(share, abs=1)
+
+
+def test_floods_make_sense():
+    assert value("flood_rivers", "Egham Hythe, Runnymede") > 50  # between the Thames and its old gravel pits
+    assert value("flood_rivers", "Hampstead Town, Camden") == 0  # on a hill
+    assert value("flood_rain", "Thurrock") > 4 * value("flood_rain", "Tandridge")
+
+
+def test_changing_places_make_sense():
+    assert value("built_since_2021", "Nine Elms, Wandsworth") > 40 and value("built_since_2021", "Ebbsfleet, Dartford") > 40
+    assert value("planned_homes", "Southall West, Ealing") > 200  # on the old gasworks
+    assert value("planned_homes", "Old Kent Road, Southwark") > 50 and value("planned_homes", "Bromley") < 5
+    assert value("growth_area", "College Park & Old Oak, Hammersmith and Fulham") > 95 and value("growth_area", "Biggin Hill, Bromley") == 0
 
 
 def test_a_close_has_only_one_way_in():

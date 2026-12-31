@@ -49,14 +49,17 @@ They follow the order in which people look for a home, and ask the way people as
    choose 120 m² to see what that costs in each area, or choose £800,000 to see what size it buys. Once a home is
    described, areas with fewer than 4 sales of such homes a year are left out: there is hardly anything to buy.
 2. **Travel time** to any station.
-3. **Around it:** schools, quiet and green, stations and shops, safety, homes, people, origin. Less common filters are
-   behind "More". Closed sections and "More" name what is inside, so that no filter seems to be missing.
+3. **Around it:** costs, schools, quiet and green, stations and shops, safety, homes, how the area is changing, people,
+   origin. Less common filters are behind "More". Closed sections and "More" name what is inside, so that no filter
+   seems to be missing.
 
 | Kind of filter | People choose | An area fits if |
 |---|---|---|
 | Things to count: outstanding schools, playgrounds, pubs | 1+, 2+, 3+ | at least half of its homes have that many nearby |
-| True or not for each home: a park within 500 m, away from traffic noise | Most homes, nearly all | at least 50% or 80% of its homes have it. For bad things such as railway noise: at most 20% or 5% |
+| True or not for each home: a park within 500 m, away from traffic noise | Most homes, nearly all | at least 50% or 80% of its homes have it. For bad things such as railway noise: at most 20% or 5%, for floods at most 5% or 1% |
 | Better or worse: school results, crime, gardens, clean air | Better than average, best 25%. For changes also "not falling" or "not rising" | it is on the better side of the middle ward, or among the best quarter |
+| Costs: council tax, rent | Up to £1,500, £2,000 and so on | it costs no more. The rent is the one for the bedrooms you chose |
+| Neutral facts that are rare in most areas: planned homes, homes built since 2021 | Few, many | its number is below or above a fixed limit, such as 2% and 10% for planned homes |
 | Neutral facts: period homes, owner-occupied homes, origin | From–to on a slider with bars that show all wards | its number is in between |
 
 Every filter has a help text: what it counts, what the choices mean, and where and when the numbers come from. Below a
@@ -95,7 +98,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | File | Content |
 |---|---|
 | `metrics.json` | The filter catalogue: names, help texts, choices, units, sources, dates and credit lines |
-| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools), in the same order as `id`. `null` means no data |
+| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data |
 | `wards.geojson`, `boroughs.geojson` | Outlines for the map |
 | `sold_homes.json` | Homes sold per ward, type, building period, number of rooms, £25k price step and 10 m² size step. From it the app finds the typical price of any mix of homes, what size a budget buys, and how many are sold per year |
 | `stations.json`, `commute/<station>.json` | Minutes between home and one station, per ward and borough |
@@ -140,6 +143,13 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 - **Noise.** "Away from traffic noise" comes from the deprivation index: the share of residents with less than 55
   decibels outside from all public roads, railways and airports. For trains and planes alone we look at the noise maps
   ourselves: a home counts as noisy if its loudest outside wall gets that much, the way Defra counts too.
+- **Floods.** A home counts if the chance of a flood is 1% or more in any year. The Environment Agency calls this a
+  medium or high risk. For rivers and the sea it says how many homes in each postcode are at risk, and we add them up.
+- **Planned homes.** London's councils report every new home and its state. We count the ones that have permission or
+  are being built, take off the homes that go for them, and compare the result with the homes in today's council tax
+  records. The census of 2021 is too old for that: Wembley Park has more than three times as many homes now.
+- **More people with a degree.** Some neighbourhoods were split or merged between the two censuses. An official list says
+  which old and new ones belong together.
 - **Homes in a close.** We put all public roads into one network and look for streets that connect to the rest in only
   one place. Nobody drives through those. A home belongs to the nearest street within 100 metres.
 - **Woods, rivers and lakes.** We measure the distance to their outline. A wood counts from 4 hectares and a lake from
@@ -156,6 +166,9 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | Census | The totals the census itself publishes for five boroughs |
 | Commute | 20 train journeys, 8 published by train companies and route planners and 12 worked out separately from the timetable. From home it must take a walk and a short wait longer |
 | Noise | Defra's own count of people with railway noise in and around London. "Quiet" must be rare below Heathrow's flight paths |
+| Floods | The official shares of six boroughs for rivers and the sea. Once, by hand, all 62: within 1 point |
+| Planned homes, growth areas | Places with well-known building sites. Once, by hand, calculated a second time in another way |
+| More people with a degree | The shares that the census of 2011 published for five boroughs. Once, by hand, for all that existed then |
 | Homes in a close | A small street plan made for the test, and two wards that are known for their cul-de-sacs or for their long streets |
 | Prices | Sales in five Kingston wards, worked out separately before the pipeline existed. The typical price must agree with the newest sales |
 | Bedrooms | The census: the shares of homes with 2+, 3+ and 4+ bedrooms must be within 10 points |

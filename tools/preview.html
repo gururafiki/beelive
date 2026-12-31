@@ -111,6 +111,8 @@
     energy: v => `${'ABCDEFG'[[92, 81, 69, 55, 39, 21].filter(from => v < from).length]} (${v} of 100)`,
     change: v => `${v > 0 ? '+' : ''}${v}%`, minutes: v => `${v}\u00a0min`, per_1000: v => `${v} per 1,000`, points: v => `${v} points`,
     pounds: v => v === 2e6 ? '£2,000,000 or more' : pounds(v), pounds_per_m2: v => `${pounds(v)}/m²`,
+    pounds_per_year: v => `${pounds(v)} a year`, pounds_per_month: v => `${pounds(v)} a month`,
+    extra: v => `+${v}%`, rise: v => `${v > 0 ? '+' : ''}${v} points`,
     m2: v => `${Math.floor(v)}${v % 1 ? '+' : ''}\u00a0m²`,  // half a square metre extra stands for "or more"
   }
   const squareFeet = m2 => `${(Math.round(Math.floor(m2) * 1.0764) * 10).toLocaleString('en-GB')} sq ft`
@@ -126,11 +128,13 @@
 
   // ---- The rules ----
 
-  // Some filters have several lists of numbers: one for each "at least", or for each number of years.
-  const choice = id => layers[id].at_least ? chosen(id)[0] ?? layers[id].at_least[0] : layers[id].years && id in metrics ? chosen('years')[0] : null
+  // Some filters have several lists of numbers: one for each "at least", for each number of years, or for each number of bedrooms.
+  const choice = id => layers[id].at_least ? chosen(id)[0] ?? layers[id].at_least[0] : layers[id].years && id in metrics ? chosen('years')[0]
+    : layers[id].bedrooms ? Math.min(chosen('bedrooms')[0] ?? 2, layers[id].bedrooms.at(-1)) : null
+  const forBedrooms = id => `for ${choice(id)}${choice(id) === layers[id].bedrooms.at(-1) ? '+' : ''} bedroom${choice(id) === 1 ? '' : 's'}`
   const column = id => choice(id) ? `${id}_${choice(id)}` : id
   const label = id => id === 'price' && minSize() ? `Price for ${show('size', minSize())}` : id === 'size' ? budget() ? `Size for ${pounds(budget())}` : 'Typical size'
-    : layers[id].at_least ? `${choice(id)}+ ${layers[id].name[0].toLowerCase()}${layers[id].name.slice(1)}` : layers[id].name
+    : layers[id].at_least ? `${choice(id)}+ ${layers[id].name[0].toLowerCase()}${layers[id].name.slice(1)}` : layers[id].name + (layers[id].bedrooms ? ` ${forBedrooms(id)}` : '')
   const show = (id, value) => value == null ? layers[id].gaps ?? 'No data' : UNITS[layers[id].unit](value, layers[id].word)
 
   // The number that a share of all wards stay below. "Average" is the middle ward.
@@ -139,10 +143,12 @@
 
   // What users can choose, and the limit behind each choice.
   function choices(id) {
-    const { at_least, unit, good } = layers[id]
+    const { at_least, up_to, few = 20, many, none = 5, unit, good } = layers[id]
     if (at_least) return at_least.map(n => ({ key: `${n}`, name: `${n}+`, low: 50 }))
+    if (up_to) return up_to.map(n => ({ key: `${n}`, name: `Up to ${pounds(n)}`, high: n }))
+    if (many) return [{ key: 'few', name: 'Few', high: few }, { key: 'many', name: 'Many', low: many }]
     if (unit === 'homes' && good === 'high') return [{ key: 'most', name: 'Most homes', low: 50 }, { key: 'all', name: 'Nearly all', low: 80 }]
-    if (unit === 'homes') return [{ key: 'few', name: 'Few homes', high: 20 }, { key: 'none', name: 'Hardly any', high: 5 }]
+    if (unit === 'homes') return [{ key: 'few', name: 'Few homes', high: few }, { key: 'none', name: 'Hardly any', high: none }]
     if (unit === 'per_year') return [10, 25, 50].map(n => ({ key: `${n}`, name: `${n}+`, low: n }))
     const change = unit === 'change', low = [{ key: 'below', name: 'Below average', high: below(id, .5) }, { key: 'lowest', name: 'Lowest 25%', high: below(id, .25) }]
     const high = [{ key: 'above', name: 'Above average', low: below(id, .5) }, { key: 'top', name: 'Top 25%', low: below(id, .75) }]
@@ -332,7 +338,7 @@
   $('groups').innerHTML = Object.entries(groups).map(([group, { name, open, about, more: others }]) => {
     const [main, more] = [false, true].map(more => Object.entries(metrics)
       .filter(([, m]) => m.group === group && m.filter !== false && !!m.more === more)
-      .map(([id, m]) => filter(id, m.name, m.good ? chips(id, options(choices(id))) : slider(id))).join(''))
+      .map(([id, m]) => filter(id, m.name + (m.only ? ` <small>only in ${m.only}</small>` : ''), m.good || m.many ? chips(id, options(choices(id))) : slider(id))).join(''))
     return main && `<details${open ? ' open' : ''}><summary>${name} <small></small><small class="about">${about}</small></summary>${main}`
       + (more && `<details class="more"><summary>More: ${others}</summary>${more}</details>`) + '</details>'
   }).join('')
@@ -412,9 +418,9 @@
   function drawNotes() {
     const { level, list, misses, out, strict, shown, without } = now
     const usual = id => {  // leaves out the lowest and the highest 10% of the areas
-      const list = sorted(data[level].values[id]), [low, high] = [.1, .9].map(share => show(id, list[Math.floor(list.length * share)]))
+      const list = sorted(data[level].values[column(id)]), [low, high] = [.1, .9].map(share => show(id, list[Math.floor(list.length * share)]))
       const start = id === 'size' ? budget() ? `${pounds(budget())} buys ` : '' : minSize() ? `${minSize()} m² costs ` : ''
-      return list.length ? `${start}${low.replace(/\+?\u00a0m²/, '')} to ${high.replace('+', '')} in most areas` : ''
+      return list.length ? `${start}${low.replace(/\+?\u00a0m²| a month/, '')} to ${high.replace('+', '')} in most areas` : ''
     }
     document.querySelectorAll('.filter[data-id]').forEach(element => {
       const { id } = element.dataset, wish = list.find(wish => wish.id === id || wish.id === `with_${id}`), box = element.querySelector('[name=must]')
@@ -426,9 +432,10 @@
       element.querySelector('.show')?.classList.toggle('on', shown === id)
       const meaning = wish?.id.startsWith('with_') ? `${wish.low}+ sold a year${chosen('price_from').length || chosen('price_to').length ? ' for your price' : ''}`
         : id === 'size' && !minSize() || id === 'price' && !wish ? usual(id) : id === 'sold' && !wish && list.length && musts().length ? wanted(RARE)
-        : wish && (layers[id].at_least ? 'near at least half of the homes' : id === 'price' || wish.low === 0 ? '' : wanted(wish))
+        : layers[id]?.bedrooms ? `${forBedrooms(id)}${wish ? '' : `: ${usual(id)}`}`
+        : wish && (layers[id].at_least ? 'near at least half of the homes' : id === 'price' || wish.low === 0 || layers[id].up_to ? '' : wanted(wish))
       const areas = strict && wish && !wish.must ? `fit${more === 1 ? 's' : ''} everything` : more === 1 ? level.slice(0, -1) : level
-      element.querySelector('small').textContent = [meaning, more > 0 && `${more} more ${areas} without this`].filter(Boolean).join(' · ')
+      element.querySelector('.foot small').textContent = [meaning, more > 0 && `${more} more ${areas} without this`].filter(Boolean).join(' · ')
       element.querySelectorAll('rect').forEach((bar, i) => {
         const { min, max } = element.querySelector('input'), value = +min + (i + .5) / 40 * (max - min)
         bar.classList.toggle('in', !!wish && value >= (wish.low ?? min) && value <= (wish.high ?? max))
@@ -454,14 +461,15 @@
       colours = group.map(([, colour]) => colour)
       $('key').innerHTML = MATCH.map(one => [one, group.filter(g => g === one).length]).filter(([, n], i) => !i || n).map(([[text, colour], n]) => key(colour, `${text} (${n})`)).join('')
     } else {
-      const { unit, word, good, source, years } = layers[shown], list = values[column(shown)], all = sorted(list), period = +chosen('years')[0]
+      const { unit, word, good, source, years, few, many } = layers[shown], list = values[column(shown)], all = sorted(list), period = +chosen('years')[0]
       const [small, big] = years ? { 1: [1, 3], 2: [1, 5], 3: [1, 5], 5: [2, 10], 10: [4, 20] }[period] : [5, 20]
       const palette = unit !== 'change' ? BLUES : good === 'low' ? FALL_TO_RISE.toReversed() : FALL_TO_RISE
-      const steps = unit === 'homes' ? [20, 40, 60, 80] : unit === 'minutes' ? [30, 45, 60, 90] : unit === 'change' ? [1 - big, 1 - small, small, big]
+      const steps = unit === 'homes' ? good === 'low' ? [1, 5, 20, 50] : [20, 40, 60, 80] : unit === 'minutes' ? [30, 45, 60, 90] : unit === 'change' ? [1 - big, 1 - small, small, big] : many ? [few, many, 2 * many, 4 * many]
         : [.2, .4, .6, .8].map(share => all[Math.floor(all.length * share)])  // five groups with equally many areas
       colours = list.map(v => v == null ? MISSING : palette[steps.filter(step => v >= step).length])
-      const text = v => show(shown, v).replace(/ of homes|\+|^.* than | of England| a year| of 100|(?<=\d) [a-z]+$/g, '')
-      const what = { homes: ', share of homes', better_than: `, ${word} than this share of England`, score: ', out of 100', number: `, ${word}` }[unit] ?? ''
+      const text = v => show(shown, v).replace(/ of homes|\+|^.* than | of England| a (year|month)| of 100|(?<=\d) [a-z]+$/g, '')
+      const what = { homes: ', share of homes', better_than: `, ${word} than this share of England`, score: ', out of 100', number: `, ${word}`, rise: ', points',
+        pounds_per_year: ', per year', pounds_per_month: ', per month', extra: ', compared with today' }[unit] ?? ''
       const parts = musts().filter(part => shown === 'change' ? part === 'type' : part !== 'size' || shown === 'sold')
       const more = ['price', 'size', 'sold', 'change'].includes(shown) ? ` (${homeText(parts)})` : ''
       const between = small === big - 1 ? `${small}%` : `${small}% to ${big - 1}%`
@@ -536,7 +544,7 @@
         const [main, rare] = [false, true].map(rare => Object.keys(metrics).filter(id => metrics[id].group === group && !metrics[id].years && !!metrics[id].more === rare).map(id => row(id)).join(''))
         return `<h3>${name}</h3><table>${main}</table>` + (rare && `<details class="more"><summary>More: ${more}</summary><table>${rare}</table></details>`)
       }).join('')
-      + (from_borough ? '<small>* too little data here, so this is the figure of the borough</small>' : '')
+      + (from_borough ? '<small>* there is no figure for this ward alone, so this is the one of its borough</small>' : '')
   }
 
   // The text behind every "i": what the number means, what the choices mean, and where it comes from.
@@ -548,11 +556,12 @@
   function help(id) {
     if (MUST[id]) return MUST[id]
     const share = { homes: 'Share of all homes in the area', people: 'Share of all residents', origin: 'Share of all residents' }
-    const { group, about = share[group], source, unit, good, at_least, filter } = layers[id] ?? search[id]
-    const how = filter === false || id in search && id !== 'change' || unit === 'minutes' ? ''
+    const { group, about = share[group], source, unit, good, at_least, up_to, few = 20, many, none = 5, filter } = layers[id] ?? search[id]
+    const how = filter === false || id in search && id !== 'change' || unit === 'minutes' || up_to ? ''
+      : many ? `“Few” means at most ${few}%, “many” at least ${many}%.`
       : at_least ? 'An area fits if at least half of its homes have that many nearby.'
       : unit === 'homes' && good === 'high' ? '“Most homes” means at least half of them, “nearly all” at least 80%.'
-      : unit === 'homes' ? '“Few homes” means at most 20% of them, “hardly any” at most 5%.'
+      : unit === 'homes' ? `“Few homes” means at most ${few}% of them, “hardly any” at most ${none}%.`
       : good ? 'Average is the middle of all wards: half are above it, half below.' : 'Drag the two handles to set the lowest and highest value you want. The bars show how many wards have each value.'
     return `${about ? about.replace(/\.?$/, '. ') : ''}${how}<small>${sources[source].name}, ${sources[source].date}</small>`
   }

@@ -23,7 +23,8 @@ from pipeline.build import build
 from pipeline.common import DIST, ROOT, TABLES, db
 
 # `areas` comes first, because every other source needs it.
-SOURCES = ["areas", "census", "homes", "income", "deprivation", "prices", "crime", "schools", "places", "streets", "heritage"]
+SOURCES = ["areas", "census", "homes", "income", "deprivation", "prices", "crime", "schools", "places", "streets", "heritage",
+           "council_tax", "rents", "survey", "floods", "plans"]
 
 
 def main():

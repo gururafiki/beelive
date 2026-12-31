@@ -8,7 +8,12 @@
 #             the app shows and filters them, but never scores them
 #   at_least  for things to count, like schools: the numbers a user can ask for. The value is the
 #             share of homes that have at least so many nearby
+#   up_to     for costs: the limits a user can ask for, in pounds
+#   few, many for neutral facts where most areas have next to nothing: how much counts as few, and how much as many
+#   few, none for risks: how much counts as few, and how much as hardly any. Usually 20% and 5% of the homes
 #   years     for price changes: over how many years
+#   bedrooms  for rents: one number for each. The app takes the bedrooms that the user chose
+#   only      the one region where we know it
 #   more      true for less common filters. The app shows them after a click on "More"
 #   filter    false for facts that the app only shows
 #   gaps      why some areas have no number. Without it, a missing number is a mistake
@@ -16,13 +21,14 @@
 # The sections of the app. `about` says what is inside while a section is closed, and `more` what is behind "More",
 # so that nobody has to guess where a filter is.
 groups:
-  prices: {name: Prices}
+  prices: {name: Prices and costs, about: "Council tax, rent"}
   schools: {name: Schools, open: true, about: "Outstanding schools, results, grammar schools", more: "good schools, top results, nurseries, private schools"}
   green: {name: Quiet and green, open: true, about: "Noise, closes, parks, playgrounds, gardens", more: "woods, water, clean air, trains, planes"}
   nearby: {name: "Stations, shops and services", about: "Stations, supermarkets, cafés, pubs, gyms, doctors", more: "pharmacies, libraries, broadband, life without a car"}
-  safety: {name: Safety, about: "Crime, its trend, burglary, road accidents", more: "violence, robbery, car crime, anti-social behaviour"}
+  safety: {name: Safety, about: "Crime, its trend, burglary, road accidents, floods", more: "violence, robbery, car crime, anti-social behaviour"}
   homes: {name: Homes in the area, about: "Period homes by age, listed buildings, how built-up it is, owners, social housing", more: "homes since 1945, house types, sizes, energy, cars"}
-  people: {name: People, about: "Income, affluence, families, degrees", more: "age groups, jobs, living alone"}
+  future: {name: How the area is changing, about: "New homes, planned homes, growth areas, more people with a degree"}
+  people: {name: People, about: "Income, affluence, families, degrees, proud residents", more: "age groups, jobs, living alone"}
   origin: {name: Origin and religion, about: "Countries of birth, ethnic groups, religions"}
 
 licences:
@@ -30,6 +36,7 @@ licences:
   ODbL: {name: Open Database License, url: "https://opendatacommons.org/licenses/odbl/"}
   TfL: {name: Transport for London open data terms, url: "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service"}
   Rail: {name: Rail Delivery Group and National Rail Enquiries data licences, url: "https://raildata.org.uk/"}
+  GLA: {name: "Public data of the Greater London Authority, without a stated licence", url: "https://www.london.gov.uk/what-we-do/planning/digital-planning-0/planning-london-datahub"}
 
 sources:
   areas:
@@ -102,6 +109,38 @@ sources:
   deprivation:
     name: English Indices of Deprivation, MHCLG
     url: https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025
+    licences: [OGL]
+    credit: "Contains public sector information licensed under the Open Government Licence v3.0."
+  council_tax:
+    name: Council tax levels, MHCLG
+    url: https://www.gov.uk/government/statistics/council-tax-levels-set-by-local-authorities-in-england-2026-to-2027
+    licences: [OGL]
+    credit: "Contains public sector information licensed under the Open Government Licence v3.0."
+  rents:
+    name: Price Index of Private Rents, ONS
+    url: https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics
+    licences: [OGL]
+    credit: "Source: Office for National Statistics licensed under the Open Government Licence v.3.0."
+  floods:
+    name: Flood risk, Environment Agency
+    url: https://www.gov.uk/check-long-term-flood-risk
+    licences: [OGL]
+    credit: >-
+      © Environment Agency copyright and/or database right 2026. All rights reserved. Some features are based on digital
+      spatial data from the Centre for Ecology & Hydrology, © NERC (CEH). © Crown copyright and database rights 2026 OS
+      AC0000807064. Produced in part from PAF® and Multiple Residence Data, the copyright in which is owned by Royal Mail
+      Group Limited.
+  plans:
+    name: Greater London Authority
+    url: https://www.london.gov.uk/what-we-do/planning/digital-planning-0/planning-london-datahub
+    licences: [GLA, OGL]
+    credit: >-
+      Planned homes: Planning London Datahub, Greater London Authority and London's planning authorities. Growth areas:
+      Greater London Authority, contains public sector information licensed under the Open Government Licence v3.0.
+      Contains OS data © Crown copyright and database rights 2019.
+  survey:
+    name: Community and Engagement Survey, DCMS
+    url: https://www.ons.gov.uk/explore-local-statistics/indicators/pride-local-area
     licences: [OGL]
     credit: "Contains public sector information licensed under the Open Government Licence v3.0."
   census:
@@ -194,6 +233,8 @@ metrics:
   price_change_semi:     {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of semis, about: "Official index of the borough for semi-detached houses, adjusted with houses in the ward that were sold more than once"}
   price_change_terraced: {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of terraced houses, about: "Official index of the borough for terraced houses, adjusted with houses in the ward that were sold more than once"}
   price_change_flat:     {group: prices, source: prices, unit: change, good: high, filter: false, years: *years, name: Price change of flats, about: "Official index of the borough for flats, adjusted with flats in the ward that were sold more than once"}
+  council_tax:      {group: prices, source: council_tax, unit: pounds_per_year, good: low, up_to: [1500, 2000, 2300], name: Council tax, about: "What two adults pay for a home in band D, the one in the middle. Band A is a third cheaper, band H costs twice as much. It is the same in all wards of a borough, apart from small differences between parishes"}
+  rent:             {group: prices, source: rents, unit: pounds_per_month, good: low, up_to: [1500, 2000, 2500, 3000], bedrooms: [1, 2, 3, 4], name: Rent, gaps: Not published here, about: "Average of the borough for homes with as many bedrooms as you chose, or with 2 if you chose none. It covers all homes with a private landlord. New contracts usually cost more"}
 
   outstanding_primary:   {group: schools, source: schools, unit: homes, good: high, at_least: [1, 2, 3], name: Outstanding primary schools within 1 km, about: "State schools that Ofsted rated outstanding at the last inspection. With the new report cards, a school counts if its results and its teaching are both a 'strong standard' or better"}
   primary_results:       {group: schools, source: schools, unit: percent, good: high, name: Primary school results, about: "Pupils who reach the expected level in reading, writing and maths at age 11. We take the 3 state schools nearest to each home and their last 3 years"}
@@ -235,6 +276,8 @@ metrics:
   burglary:         {group: safety, source: crime, unit: per_1000, good: low, name: Burglary, about: "Recorded by the police in 12 months, per 1,000 residents"}
   crime_change:     {group: safety, source: crime, unit: change, good: low, name: Crime compared with 2 years ago, about: "All crime in the last 12 months, compared with the same months two years earlier. In a single ward, up to 10% more or less can be chance"}
   safe_roads:       {group: safety, source: deprivation, unit: better_than, word: safer, good: high, name: Road safety, about: "People hurt by traffic while walking or cycling from 2019 to 2023, compared with how many live or work here"}
+  flood_rivers:     {group: safety, source: floods, unit: homes, good: low, few: 5, none: 1, name: River and sea flood risk, about: "Homes where the chance is 1% or more in any year, called a medium or high risk. Flood walls and the Thames Barrier are taken into account. GOV.UK shows the risk of a single address"}
+  flood_rain:       {group: safety, source: floods, unit: percent, good: low, name: Heavy rain flood risk, about: "Homes where the chance is 1% or more in any year, because drains can't take all the water. There is only one number per borough, but streets differ a lot. GOV.UK shows the risk of a single address"}
   violence:         {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Violence and sexual offences, about: "Recorded by the police in 12 months, per 1,000 residents"}
   street_theft:     {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Robbery and theft from people, about: "Recorded by the police in 12 months, per 1,000 residents"}
   vehicle_crime:    {group: safety, source: crime, unit: per_1000, good: low, more: true, name: Vehicle crime, about: "Recorded by the police in 12 months, per 1,000 residents"}
@@ -263,8 +306,14 @@ metrics:
   no_car:           {group: homes, source: census, unit: percent, more: true, name: Households without a car}
   two_cars:         {group: homes, source: census, unit: percent, more: true, name: Households with 2+ cars, about: A hint at how many homes have parking}
 
+  built_since_2021: {group: future, source: homes, unit: percent, few: 1, many: 5, name: Homes built since 2021, about: "Share of all homes, from council tax records"}
+  planned_homes:    {group: future, source: plans, unit: extra, few: 2, many: 10, only: London, name: Planned homes, gaps: Only known in London, about: "Homes that have permission or are being built, compared with the homes there are today. Homes that will be demolished for them are taken off. Some plans change or are never built"}
+  growth_area:      {group: future, source: plans, unit: homes, good: high, only: London, name: Growth area within 1 km, gaps: Only known in London, about: "A place where the London Plan wants at least 2,500 new homes or 5,000 new jobs, such as Old Oak or the Old Kent Road. In some, like King's Cross, most of it is built already. 12 have no fixed outline yet, so they don't count here: Bexley Riverside, Bromley, Clapham Junction, Great West Corridor, Hayes, Heathrow, Kingston, New Southgate, Poplar Riverside, Romford, Sutton and Wood Green"}
+  more_degrees:     {group: future, source: census, unit: rise, good: high, name: More people with a degree, about: "How much their share went up between the censuses of 2011 and 2021. In all areas together it went from 36% to 44%, so by 8 points. More than that often means that better-off people move in, as in Walthamstow or Deptford"}
+
   income:           {group: people, source: income, unit: pounds, good: high, name: Household income, about: "Estimated average per year, before tax"}
   better_off_than:  {group: people, source: deprivation, unit: better_than, word: better off, good: high, name: Affluence, about: "Share of England's neighbourhoods that are more deprived. It combines income, jobs, health, education, crime and housing"}
+  proud:            {group: people, source: survey, unit: percent, good: high, name: Proud to live here, about: "Residents aged 16 and over who say that they are proud to live in their area. It is a survey with one number per borough, and about 5 points more or less can be chance"}
   families:         {group: people, source: census, unit: percent, name: Families with children, about: Households with children up to 18 who depend on their parents}
   degree:           {group: people, source: census, unit: percent, name: People with a degree, about: "Aged 16 and over, with a degree or similar qualification (level 4 or above)"}
   living_alone:     {group: people, source: census, unit: percent, more: true, name: People living alone, about: Households with one person}

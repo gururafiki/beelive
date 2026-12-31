@@ -19,15 +19,19 @@ UNITS = {
     "number": (1, 0),
     "pounds": (1, -3),
     "pounds_per_m2": (1, -1),
+    "pounds_per_year": (1, 0),
+    "pounds_per_month": (1, -1),
+    "extra": (100, 0),  # percent more than there are today
+    "rise": (100, 1),  # points of a percentage
 }
 
 
 def numbers() -> dict[str, dict]:
-    """All lists of numbers: one per metric, or one per choice for "at least 2 schools" or "over 5 years"."""
+    """All lists of numbers: one per metric, or one per choice for "at least 2 schools", "over 5 years" or "3 bedrooms"."""
     return {
         f"{name}_{choice}" if choice else name: metric
         for name, metric in catalogue()["metrics"].items()
-        for choice in metric.get("at_least") or metric.get("years") or [None]
+        for choice in metric.get("at_least") or metric.get("years") or metric.get("bedrooms") or [None]
     }
 
 

@@ -1,6 +1,7 @@
-"""Homes, people and jobs from the 2021 census (ONS, via Nomis)."""
+"""Homes, people and jobs from the 2021 census (ONS, via Nomis), and how education changed since the one of 2011."""
 
 from pipeline.common import TABLES, fetch, save
+from pipeline.sources.areas import arcgis_pages
 
 # topic: {metric: labels to add up}. Everything is a share of the topic's total.
 TOPICS = {
@@ -107,4 +108,23 @@ def run(con):
                          AND (total.label = 'Total' OR starts_with(total.label, 'Total: '))
         GROUP BY ALL
     """, TABLES / "neighbourhood/census.parquet")
+    more_degrees(con)
     return "March 2021"
+
+
+def more_degrees(con):
+    """How much the share of people with a degree went up. This is not a sum, so we work it out per ward and borough."""
+    links = arcgis_pages("LSOA11_LSOA21_LAD22_EW_LU_v5", "since_2011", "LSOA21CD,LSOA11CD", year="22", f="json", returnGeometry="false")
+    file = fetch("https://www.nomisweb.co.uk/output/census/2011/qs501ew_2011_oa.zip", "census/qs501_2011.zip")
+    save(con, f"""
+        WITH link AS (  -- some neighbourhoods were split or merged since. The parts of a split one share its people equally
+            SELECT a.LSOA11CD AS old, a.LSOA21CD AS lsoa, count(*) OVER (PARTITION BY a.LSOA11CD) AS parts
+            FROM (SELECT unnest(features).attributes AS a FROM read_json('{links}'))
+        ), before AS (  -- column 7 has "Level 4 qualifications and above", column 1 everyone aged 16 and over
+            SELECT lsoa, sum(QS501EW0007 / parts) AS num, sum(QS501EW0001 / parts) AS den
+            FROM link JOIN read_csv('zip://{file}/*/QS501EWDATA.CSV') ON GeographyCode = old GROUP BY lsoa
+        )
+        SELECT level, area, 'more_degrees' AS metric, sum(now.num) / sum(now.den) - sum(before.num) / sum(before.den) AS value
+        FROM (FROM '{TABLES}/neighbourhood/census.parquet' WHERE metric = 'degree') now JOIN before USING (lsoa) JOIN member USING (lsoa)
+        GROUP BY level, area
+    """, TABLES / "area/census.parquet")

@@ -18,10 +18,12 @@ uv run pytest             # check the data
 Refresh the data (each source downloads what it needs into `data/`):
 
 ```sh
-uv run beelive data prices crime schools places streets heritage    # changes every month, about 5 minutes
-uv run beelive data                                                 # everything except the two below
-uv run --group noise beelive data noise                             # once per edition of the noise maps
-uv run --group commute beelive data commute                         # needs Java 21 and 16 GB of memory, about 25 minutes
+# changes every month, about 5 minutes
+uv run beelive data prices rents crime schools places streets heritage floods plans
+
+uv run beelive data                            # everything except the two below
+uv run --group noise beelive data noise        # once per edition of the noise maps
+uv run --group commute beelive data commute    # needs Java 21 and 16 GB of memory, about 25 minutes
 ```
 
 Java 21 can be any installation that `JAVA_HOME` points to, or one unpacked into `data/tools/jdk-21`

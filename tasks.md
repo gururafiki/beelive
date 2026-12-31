@@ -39,8 +39,9 @@
 
 ## Phase 3: More signals
 
-- [ ] Flood risk, council tax bills, rents, resident survey
-- [ ] Regeneration and gentrification: planned homes, growth areas, how affluence changed
+- [x] Flood risk, council tax, rents, and how many residents are proud to live there
+- [x] How areas change: new homes, planned homes, growth areas, more people with a degree
+- [ ] Conservation areas
 - [ ] Commute by bike, on foot and by car
 
 ## Phase 4: Individual homes
