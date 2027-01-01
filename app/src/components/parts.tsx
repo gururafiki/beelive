@@ -49,13 +49,14 @@ export function useOpen(name: string) {
   return [open, () => { setOpen(!open); if (open) opened.delete(name); else opened.add(name) }] as const
 }
 
-// The white sheet below the picture, and the line at its end that always says how many areas there are
+// The white sheet below the picture, and the line at its end that always says how many areas there are.
+// The browser reports the last movement 100 ms later. If the page is gone by then, it would say 0.
 export function Screen({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
   const sheet = useRef<ScrollViewInstance>(null), { key } = useRoute()
   useEffect(() => sheet.current?.scrollTo({ y: left[key] ?? 0, animated: false }), [key])
   return (
     <View className="-mt-6 flex-1 overflow-hidden rounded-t-[26px] bg-white">
-      <ScrollView ref={sheet} onScroll={({ nativeEvent }) => { left[key] = nativeEvent.contentOffset.y }} scrollEventThrottle={100} className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      <ScrollView ref={sheet} onScroll={({ nativeEvent }) => { if (sheet.current) left[key] = nativeEvent.contentOffset.y }} scrollEventThrottle={16} className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       {foot}
     </View>
   )

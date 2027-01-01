@@ -78,7 +78,11 @@ test('everything about an area: numbers, schools by name, and the way back', asy
   await button(page, /^Safety/).click()
   await button(page, /^Burglary/).click()
   await expect(page.getByText(/^Recorded by the police in 12 months/)).toBeVisible()
-  await button(page, 'Make it a wish').click()
+  // A tap while the page is still moving
+  await button(page, 'Make it a wish').evaluate((wish: HTMLElement) => {
+    let n = 0
+    const move = setInterval(() => { if (!wish.isConnected) clearInterval(move); else if (n++ === 5) wish.click(); else wish.scrollIntoView({ block: n % 2 ? 'center' : 'end' }) }, 20)
+  })
   await heading(page, 'Burglary')
   await button(page, 'Done').click()
   await expect(page.getByText(/^Recorded by the police in 12 months/)).toBeInViewport() // the page is where you left it
