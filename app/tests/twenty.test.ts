@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { somebody } from '../src/street/people.ts'
+import { piece } from '../src/street/svg.ts'
 import { colours, picture, pie, sign, split, usual } from '../src/street/twenty.ts'
 
 // The topics as the pipeline knows them, so that nobody forgets to draw a new part
@@ -28,6 +30,15 @@ test('every part of a whole can be drawn', () => {
 
 test('without colours, no two groups look the same', () => {
   for (const { topic, ids } of TOPICS) assert.equal(new Set(ids.map((id) => sign(topic, { id, share: 0, fill: '#000000' }, LIKE))).size, ids.length, topic)
+})
+
+test('in every religion people have light and dark skin, and nobody with a headscarf has a beard', () => {
+  const has = (art: string, name: string) => art.includes(piece(name).split('"')[1])
+  for (const id of TOPICS.find(({ topic }) => topic === 'religion')!.ids) {
+    const all = Array.from({ length: 20 }, (_, at) => Array.from({ length: at + 1 }, (_, n) => somebody(id, n, at, '#000000', 0, 0, 1))).flat()
+    assert.ok(new Set(all.map((art) => art.match(/r="8" fill="(#\w+)"/)![1])).size > 4, id)
+    for (const art of all) assert.ok(!has(art, 'wear_scarf') || !has(art, 'beard'), id)
+  }
 })
 
 test('everybody is from the same group', () => {

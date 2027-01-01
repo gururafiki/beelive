@@ -15,8 +15,10 @@ const LOOKS: Record<string, Look[]> = {
   white_other: [[2, 'long', BROWN], [1, 'short', BLACK, 'beard'], [0, 'bob', BLOND, 'skirt'], [1, 'side', LIGHT], [2, 'curly', BLACK]],
   mixed: [[4, 'curly', BROWN], [5, 'puffs', BROWN, 'skirt'], [3, 'short', BROWN], [4, 'long', BROWN]],
   other_ethnic: [[3, 'long', BLACK], [4, 'short', BLACK, 'beard'], [2, 'bun', BROWN]],
-  sikh: [[5, 'short', BLACK, 'beard'], [4, 'long', BLACK]],
-  jewish: [[1, 'short', BROWN, 'beard'], [2, 'long', BROWN], [0, 'curly', RED]],
+  // Here some wear a sign of their religion, which has to go with their hair. No religion is tied to a skin colour.
+  muslim: [[5, 'long', BLACK], [2, 'short', BLACK, 'beard'], [7, 'curly', BLACK], [1, 'long', LIGHT], [4, 'side', BROWN], [6, 'bob', BLACK, 'skirt']],
+  sikh: [[5, 'short', BLACK, 'beard'], [3, 'long', BLACK], [2, 'short', GREY, 'beard'], [6, 'bun', BLACK, 'skirt'], [4, 'short', BROWN, 'beard'], [1, 'bob', BROWN]],
+  jewish: [[1, 'short', BROWN, 'beard'], [4, 'curly', BLACK], [0, 'long', RED, 'skirt'], [6, 'short', BLACK], [2, 'bob', GREY], [3, 'side', LIGHT]],
 }
 const GROUPS = Object.keys(LOOKS).slice(0, 6)
 // For every other topic people are mixed: two who stand next to each other are never from the same group.
