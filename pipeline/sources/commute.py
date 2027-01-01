@@ -4,7 +4,9 @@ Uses the r5 routing engine with OpenStreetMap streets, the national rail and Tub
 bus timetables. We measure the way home in the evening: one trip from a station reaches all homes at
 once, which is seven times less work than the morning, when every home starts its own trip.
 
-It needs Java 21 and runs for about 25 minutes, so it is not part of the monthly refresh.
+We do that three times: for the fastest way, for one with at most one change, and for a direct train or bus.
+
+It needs Java 21 and runs for about an hour, so it is not part of the monthly refresh.
 """
 
 import os
@@ -35,8 +37,10 @@ DAY = date(2027, 1, 19)  # a normal Tuesday. For a newer timetable, choose one i
 LEAVE = timedelta(hours=17, minutes=30)
 LEAVE_WITHIN = timedelta(hours=1)  # a trip counts with the middle time of all minutes in this hour
 MAX_TRIP = timedelta(hours=2)
-MAX_WALK = timedelta(minutes=30)  # to the first stop, and again from the last one
 WALK_KMH = 4.8
+# For each way: how many trains and buses one after the other, and how many minutes on foot to the first stop and again
+# from the last one, at most. With a long walk to another station, almost everything would be direct.
+WAYS = {"minutes": (8, 30), "one_change": (2, 15), "direct": (1, 15)}
 
 THREADS = 6
 MEMORY = "9G"
@@ -54,7 +58,12 @@ def run(con):
     stations(con)
     travel(con)
     save(con, "FROM station SEMI JOIN minutes ON station.id = minutes.station", TABLES / "stations.parquet")
-    save(con, "FROM minutes", TABLES / "commute.parquet")
+    # With fewer changes, nobody is faster. Only a rounding could say so.
+    save(con, """
+        SELECT station, level, area, minutes, if(one_change IS NULL, NULL, greatest(one_change, minutes)) AS one_change,
+               if(direct IS NULL, NULL, greatest(direct, one_change, minutes)) AS direct
+        FROM (PIVOT minutes ON way IN ('minutes', 'one_change', 'direct') USING any_value(minutes))
+    """, TABLES / "commute.parquet")
     return f"{DAY:%B %Y} timetable"
 
 
@@ -188,8 +197,8 @@ def stations(con):
     """)
 
 
-def travel(con):
-    """Minutes from every station to every neighbourhood, averaged over the homes of a ward or borough."""
+def travel(con, ways=WAYS):
+    """Minutes from every station to every ward and borough, for each of these ways."""
     java = ROOT / "data/tools/jdk-21/Contents/Home"
     if java.exists():
         os.environ["JAVA_HOME"] = str(java)
@@ -209,23 +218,30 @@ def travel(con):
     homes = points("SELECT lsoa AS id, lat, lon FROM areas ORDER BY lsoa")
     starts = points("SELECT id, lat, lon FROM station ORDER BY id")
     print(f"  {len(homes)} neighbourhoods, {len(starts)} stations", flush=True)
-    con.execute("CREATE TABLE minutes (station VARCHAR, level VARCHAR, area VARCHAR, minutes UTINYINT)")
+    con.execute("CREATE TABLE minutes (station VARCHAR, way VARCHAR, level VARCHAR, area VARCHAR, minutes UTINYINT)")
+    jobs = [(station, way) for way in ways for station in range(len(starts))]
 
-    def from_station(i):
+    def trips_home(job):
+        station, way = job
+        rides, walk = WAYS[way]
         trips = r5py.TravelTimeMatrix(  # noqa: F841 (DuckDB reads it by name)
-            network, origins=starts.iloc[[i]], destinations=homes,
+            network, origins=starts.iloc[[station]], destinations=homes, max_public_transport_rides=rides,
             departure=datetime.combine(DAY, datetime.min.time()) + LEAVE, departure_time_window=LEAVE_WITHIN,
-            max_time=MAX_TRIP, max_time_walking=MAX_WALK, speed_walking=WALK_KMH,
+            max_time=MAX_TRIP, max_time_walking=timedelta(minutes=walk), speed_walking=WALK_KMH,
         )
+        # The fastest way counts with the average of all homes, and those that are too far away as two hours. But many areas
+        # have a few homes without a direct train or bus. So there we take the home in the middle: half of them are home by then.
+        value = (f"round(sum(coalesce(travel_time, {MAX_TRIP.seconds // 60}) * households) / sum(households))" if way == "minutes"
+                 else "min(travel_time) FILTER (so_far * 2 >= homes)")
         # An area counts as reachable if most of its homes are.
         con.cursor().execute(f"""
-            INSERT INTO minutes
-            SELECT from_id, level, area, round(sum(coalesce(travel_time, {MAX_TRIP.seconds // 60}) * households) / sum(households))
-            FROM trips JOIN member ON to_id = lsoa
-            GROUP BY ALL HAVING sum(households) FILTER (travel_time IS NOT NULL) > sum(households) / 2
+            INSERT INTO minutes SELECT from_id, '{way}', level, area, {value}
+            FROM (SELECT *, sum(households) OVER area AS homes, sum(households) OVER (area ORDER BY travel_time, lsoa) AS so_far
+                  FROM trips JOIN member ON to_id = lsoa WINDOW area AS (PARTITION BY level, area))
+            GROUP BY from_id, level, area HAVING sum(households) FILTER (travel_time IS NOT NULL) > sum(households) / 2
         """)
 
     with ThreadPoolExecutor(THREADS) as pool:
-        for done, _ in enumerate(pool.map(from_station, range(len(starts))), start=1):
+        for done, _ in enumerate(pool.map(trips_home, jobs), start=1):
             if done % 100 == 0:
-                print(f"  {done} of {len(starts)} stations", flush=True)
+                print(f"  {done} of {len(jobs)}", flush=True)

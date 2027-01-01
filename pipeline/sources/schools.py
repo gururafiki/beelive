@@ -16,6 +16,7 @@ OFSTED = (
     "https://www.gov.uk/api/content/government/statistical-data-sets/"
     "monthly-management-information-ofsteds-school-inspections-outcomes"
 )
+NEAR = {"primary": 1000, "secondary": 3000}  # metres
 
 
 def run(con):
@@ -34,7 +35,7 @@ def run(con):
     con.execute("CREATE TABLE top AS SELECT phase, quantile_cont(result, 0.75) AS result FROM school WHERE NOT selective GROUP BY phase")
     schools_near = [
         homes_with(f"{kind}_{phase}", f"SELECT x, y FROM school JOIN top USING (phase) WHERE phase = '{phase}' AND NOT selective AND {rule}", metres)
-        for phase, metres in (("primary", 1000), ("secondary", 3000))
+        for phase, metres in NEAR.items()
         for kind, rule in (("outstanding", "ofsted = 4"), ("good", "ofsted >= 3"), ("top", "school.result >= top.result"))
     ]
     schools_near += [
@@ -44,13 +45,19 @@ def run(con):
     ]
     save(con, " UNION ALL ".join([*results, *schools_near]), TABLES / "neighbourhood/schools.parquet")
 
-    # The schools themselves, to show on the map.
+    # The schools themselves, and the wards where at least a tenth of the homes are close to them.
     save(con, """
         SELECT urn, name, phase, selective, round(result, 3) AS result, ofsted, pupils, round(lat, 5) AS lat, round(lon, 5) AS lon
         FROM (SELECT *, ST_Transform(ST_Point(x, y), 'EPSG:27700', 'EPSG:4326') AS point, ST_X(point) AS lon, ST_Y(point) AS lat FROM school)
         WHERE lat BETWEEN (SELECT min(lat) FROM areas) AND (SELECT max(lat) FROM areas)
           AND lon BETWEEN (SELECT min(lon) FROM areas) AND (SELECT max(lon) FROM areas)
     """, TABLES / "schools.parquet")
+    save(con, " UNION ALL ".join(f"""
+        SELECT urn, '{phase}' AS phase, ward, round(sum(near.households) / any_value(homes), 2) AS share
+        FROM ({homes_near(f"SELECT x, y, urn FROM school WHERE phase = '{phase}'", metres)}) near JOIN areas USING (lsoa)
+        JOIN (SELECT ward, sum(postcodes.households) AS homes FROM postcodes JOIN areas USING (lsoa) GROUP BY ward) USING (ward)
+        GROUP BY ALL HAVING share >= 0.1
+    """ for phase, metres in NEAR.items()), TABLES / "schools_near.parquet")
     return "school year 2025/26"
 
 

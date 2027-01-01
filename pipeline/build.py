@@ -60,6 +60,8 @@ def build():
         FROM place p CROSS JOIN metrics
         LEFT JOIN result own USING (level, area, metric)
         LEFT JOIN result b ON b.level = 'borough' AND b.area = p.borough AND b.metric = metrics.metric;
+
+        CREATE TABLE ward AS SELECT area AS ward, row_number() OVER (ORDER BY area) - 1 AS position FROM place WHERE level = 'ward';
     """)
 
     shutil.rmtree(DIST, ignore_errors=True)  # so that nothing old stays behind
@@ -101,26 +103,35 @@ def build():
     write("sold_homes.json", con.execute(f"""
         SELECT {{'types': map_values({TYPES}), 'ages': {list(AGES)}, 'years': {SIZES_YEARS}, 'price_step': {PRICE_STEP}, 'size_step': {SIZE_STEP}, {lists}}}
         FROM (SELECT * REPLACE (position AS ward, list_position(map_values({TYPES}), type) - 1 AS type, list_position({list(AGES)}, age) - 1 AS age)
-              FROM '{TABLES}/sold_homes.parquet'
-              JOIN (SELECT area AS ward, row_number() OVER (ORDER BY area) - 1 AS position FROM place WHERE level = 'ward') USING (ward))
+              FROM '{TABLES}/sold_homes.parquet' JOIN ward USING (ward))
     """).fetchone()[0])
-    schools = con.execute(f"FROM '{TABLES}/schools.parquet' ORDER BY ALL")
+    # Schools, each with the wards around it, and how many of 100 homes there are close to it
+    schools = con.execute(f"""
+        SELECT school.*, map(list(position ORDER BY position), list(round(share * 100)::INT ORDER BY position)) AS near
+        FROM '{TABLES}/schools.parquet' school JOIN '{TABLES}/schools_near.parquet' USING (urn, phase) JOIN ward USING (ward)
+        GROUP BY ALL ORDER BY urn, phase
+    """)
     names = [column[0] for column in schools.description]
     write("schools.json", [dict(zip(names, row)) for row in schools.fetchall()])
     commute(con)
 
 
 def commute(con):
-    """One small file per station: minutes to every ward and borough. A null means no connection within two hours."""
+    """One small file per station: minutes to every ward and borough, for the fastest way, with at most one change, and direct.
+
+    A null means that there is no such way within two hours.
+    """
     stations = con.execute(f"SELECT id, name, lat, lon FROM '{TABLES}/stations.parquet' ORDER BY name").fetchall()
     write("stations.json", [dict(zip(("id", "name", "lat", "lon"), station)) for station in stations])
-    for station, wards, boroughs in con.execute(f"""
-        SELECT s.id, list(minutes ORDER BY p.area) FILTER (p.level = 'ward'), list(minutes ORDER BY p.area) FILTER (p.level = 'borough')
+    ways = ("minutes", "one_change", "direct")
+    lists = ", ".join(f"{{'wards': list({way} ORDER BY p.area) FILTER (p.level = 'ward'), 'boroughs': list({way} ORDER BY p.area) FILTER (p.level = 'borough')}}" for way in ways)
+    for station, fastest, one_change, direct in con.execute(f"""
+        SELECT s.id, {lists}
         FROM '{TABLES}/stations.parquet' s CROSS JOIN place p
         LEFT JOIN '{TABLES}/commute.parquet' m ON m.station = s.id AND m.level = p.level AND m.area = p.area
         GROUP BY s.id
     """).fetchall():
-        write(f"commute/{station}.json", {"wards": wards, "boroughs": boroughs}, quiet=True)
+        write(f"commute/{station}.json", fastest | {"one_change": one_change, "direct": direct}, quiet=True)
 
 
 def write(name: str, content: dict | list, quiet: bool = False):

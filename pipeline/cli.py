@@ -4,6 +4,7 @@
   uv run beelive data census …     only these sources
   uv run beelive build             write dist/, the files the app loads
   uv run beelive preview           look at the result on a map in the browser
+  uv run beelive homes             let the app show homes for sale, only on this computer
 
 Noise and commute need extra tools and rarely change:
 
@@ -13,6 +14,7 @@ Noise and commute need extra tools and rarely change:
 
 import importlib
 import json
+import re
 import sys
 import time
 import webbrowser
@@ -37,7 +39,11 @@ def main():
         case ["build"]:
             build()
         case ["preview"]:
-            preview()
+            if not DIST.exists():
+                build()
+            serve("tools/preview.html")
+        case ["homes"]:
+            serve()
         case _:
             print(__doc__)
 
@@ -73,17 +79,19 @@ class Files(SimpleHTTPRequestHandler):
             status, answer = 502, {"problem": str(problem)}
         body = json.dumps(answer).encode()
         self.send_response(status)
+        # The app runs on another port of this computer. A page from the internet can't read the answer.
+        if re.fullmatch(r"http://(localhost|127\.0\.0\.1):\d+", origin := self.headers.get("Origin", "")):
+            self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
 
-def preview(port: int = 8000):
-    if not DIST.exists():
-        build()
+def serve(page: str | None = None, port: int = 8000):
     server = Server(("localhost", port), partial(Files, directory=ROOT))
-    url = f"http://localhost:{port}/tools/preview.html"
-    print(f"{url} (stop with Ctrl+C)")
-    webbrowser.open(url)
+    url = f"http://localhost:{port}/{page}"
+    print(f"{url if page else 'The app can ask for homes now'} (stop with Ctrl+C)", flush=True)
+    if page:
+        webbrowser.open(url)
     server.serve_forever()

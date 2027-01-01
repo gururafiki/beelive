@@ -143,13 +143,14 @@ def test_an_answer_counts_for_one_day(getmovely, monkeypatch):
 
 @pytest.fixture
 def preview():
-    """The server behind `beelive preview`, on any free port."""
+    """The server behind `beelive homes` and `beelive preview`, on any free port."""
     server = cli.Server(("localhost", 0), partial(cli.Files, directory=cli.ROOT))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    def get(path) -> tuple[int, str]:
+    def get(path, origin="http://localhost:8081") -> tuple[int, str]:
         try:
-            with urllib.request.urlopen(f"http://localhost:{server.server_port}{path}") as answer:
+            with urllib.request.urlopen(urllib.request.Request(f"http://localhost:{server.server_port}{path}", headers={"Origin": origin})) as answer:
+                get.readable_for = answer.headers["Access-Control-Allow-Origin"]
                 return answer.status, answer.read().decode()
         except urllib.error.HTTPError as error:
             return error.code, error.read().decode()
@@ -167,6 +168,15 @@ def test_the_page_can_ask(getmovely, preview, monkeypatch, tmp_path):
     assert questions[0] == {"area": "E17", "near": MIDDLE, "within_m": 900, "min_bedrooms": 3, "min_price_gbp": 100_000, "max_price_gbp": 700_000, "property_type": "house"}
     assert preview("/homes")[0] == preview("/homes?ward=ward&bedrooms=many")[0] == 400
     assert preview("/tools/preview.html")[0] == 200
+
+
+@pytest.mark.parametrize("origin, readable", [
+    ("http://localhost:8081", True), ("http://127.0.0.1:8082", True), ("https://example.org", False), ("http://localhost:80.example.org", False),
+])
+def test_only_this_computer_can_read_the_homes(getmovely, preview, monkeypatch, tmp_path, origin, readable):
+    monkeypatch.setattr(cli, "STREETS", tmp_path)
+    assert preview("/homes?ward=ward", origin)[0] == 200
+    assert preview.readable_for == (origin if readable else None)
 
 
 def test_the_page_hears_why_there_is_no_answer(getmovely, preview, monkeypatch, tmp_path):

@@ -44,10 +44,11 @@ def value(metric: str, area: str) -> float:
     return DATA[level]["values"][metric][i]
 
 
-def minutes(area: str, station: str) -> int:
+def minutes(area: str, station: str, way: str | None = None) -> int:
     level, i = find(area)
     [id] = [s["id"] for s in load("stations.json") if s["name"] == station]
-    return load(f"commute/{id}.json")[level][i]
+    ways = load(f"commute/{id}.json")
+    return (ways[way] if way else ways)[level][i]
 
 
 def sold(types: set, min_rooms: int = 0, min_m2: int = 0) -> dict[str, list[Counter]]:
@@ -292,6 +293,19 @@ def test_ofsted_grades_are_translated():
         assert low < 100 * grades.count(4) / len(grades) < high
 
 
+def test_schools_by_name_fit_the_numbers():
+    """No outstanding school is near more homes of a ward than "near an outstanding school" says, and nearly every ward has schools."""
+    wards, schools = DATA["wards"], load("schools.json")
+    for phase in ("primary", "secondary"):
+        best = Counter()
+        for school in schools:
+            assert all(10 <= share <= 100 for share in school["near"].values())
+            if school["phase"] == phase and school["ofsted"] == 4 and not school["selective"]:
+                best |= Counter(school["near"])
+        assert all(share <= wards["values"][f"outstanding_{phase}_1"][int(ward)] + 1 for ward, share in best.items())
+        assert len({ward for school in schools if school["phase"] == phase for ward in school["near"]}) > 0.95 * len(wards["id"])
+
+
 def test_schools_and_crime_make_sense():
     tiffin = [s for s in load("schools.json") if s["name"] == "The Tiffin Girls' School"]
     assert len(tiffin) == 1 and tiffin[0]["selective"] and tiffin[0]["result"] > 75
@@ -326,6 +340,25 @@ def test_schools_and_crime_make_sense():
 def test_commute_matches_known_journeys(ward, station, by_train):
     """From home it takes longer than from the station, because of the walk and the wait, but not much."""
     assert by_train <= minutes(ward, station) <= by_train + 25
+
+
+@pytest.mark.parametrize("station, direct, with_changes", [
+    ("Kings Cross", ["High Street, Waltham Forest", "Cockfosters, Enfield", "Brixton Windrush, Lambeth", "Greenwich Park, Greenwich"],
+     ["Canary Wharf, Tower Hamlets", "Ealing Broadway, Ealing", "Ilford Town, Redbridge", "Chingford Green, Waltham Forest"]),
+    ("Canary Wharf", ["Stratford, Newham", "Ealing Broadway, Ealing", "Lewisham Central, Lewisham"], ["Wembley Central, Brent", "Chingford Green, Waltham Forest"]),
+])
+def test_which_ways_are_direct(station, direct, with_changes):
+    assert [minutes(ward, station, "direct") is not None for ward in direct + with_changes] == [True] * len(direct) + [False] * len(with_changes)
+    assert all(minutes(ward, station, "direct") <= minutes(ward, station) + 20 for ward in direct)
+
+
+def test_nobody_is_faster_with_fewer_changes():
+    for station in load("stations.json"):
+        way = load(f"commute/{station['id']}.json")
+        for level in ("wards", "boroughs"):
+            for fastest, one_change, direct in zip(way[level], way["one_change"][level], way["direct"][level], strict=True):
+                assert direct is None or direct >= one_change >= fastest
+                assert one_change is None or one_change >= fastest
 
 
 def test_every_big_station_is_there_once():

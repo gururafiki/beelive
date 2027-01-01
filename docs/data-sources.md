@@ -61,7 +61,7 @@ HM Land Registry also publishes a monthly file that links new sales to property 
 Everyone gets links to Rightmove, Zoopla and OnTheMarket, with the area, type, bedrooms and price already set. No program
 may open these sites, so after a change to the links, click each one yourself.
 
-On your own computer, `beelive preview` also lists the homes for sale in a ward. They come from
+On your own computer, the app and the preview also list the homes for sale in a ward. They come from
 [GetMovely](https://getmovely.co.uk/mcp), a free service that reads the portals. It allows personal use, but no copying.
 So we only ask when you open a ward, read at most 200 adverts, show at most 100 homes and forget them the next day. If
 GetMovely ever stops, the links are still there.
