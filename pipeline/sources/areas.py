@@ -88,6 +88,12 @@ def areas_and_postcodes(con):
         JOIN read_csv('zip://{residents}/*lsoa.csv') r ON r."geography code" = l.lsoa
     """, TABLES / "areas.parquet")
 
+    # The postcode districts that each ward is in, like "E17", because property portals search by them.
+    save(con, """
+        SELECT ward, left(postcode, len(postcode) - 3) AS district, sum(households)::INT AS households
+        FROM all_postcodes JOIN lookup USING (lsoa) WHERE households > 0 GROUP BY ALL
+    """, TABLES / "districts.parquet")
+
 
 def shapes(con):
     """Ward outlines, simplified together so no gaps appear. Boroughs are their wards joined up."""

@@ -48,7 +48,8 @@
 
 - [ ] Energy certificates: period, size, energy use, loft potential
 - [ ] Extension potential from approved lofts nearby and planning limits
-- [ ] Decide on listings: links only, paid data, or feeds from estate agents
+- [x] Homes for sale: links to the property portals for everyone, and a list for each ward on your own computer
+- [ ] Homes for sale for everyone: choose a [source that allows it](docs/data-sources.md#homes-for-sale)
 
 ## Phase 5: Community
 

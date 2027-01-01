@@ -16,6 +16,7 @@ shows which wards and boroughs fit, and every area says what you would give up t
 | Filters | One file, [metrics.yaml](../pipeline/metrics.yaml), describes them all | A new filter needs no change in the app |
 | Trade-offs | Everything you choose is a wish or a must-have. Areas without a must-have are left out, the others are listed by how many wishes they miss | This is the core of the product, and a number of missed wishes is easier to understand than a score |
 | Origin and religion | Neutral facts you can filter by, never scored as good or bad | Keeps the app factual |
+| Homes for sale | Links to the property portals for everyone, a list of homes only on your own computer | No free source allows more, see [data sources](data-sources.md#homes-for-sale) |
 
 ## How it works
 
@@ -98,7 +99,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | File | Content |
 |---|---|
 | `metrics.json` | The filter catalogue: names, help texts, choices, units, sources, dates and credit lines |
-| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data |
+| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data. Wards also have their main postcode district, for the links to property portals |
 | `wards.geojson`, `boroughs.geojson` | Outlines for the map |
 | `sold_homes.json` | Homes sold per ward, type, building period, number of rooms, £25k price step and 10 m² size step. From it the app finds the typical price of any mix of homes, what size a budget buys, and how many are sold per year |
 | `stations.json`, `commute/<station>.json` | Minutes between home and one station, per ward and borough |
@@ -154,6 +155,10 @@ A ward without a figure of its own shows the one of its borough, and the app mar
   one place. Nobody drives through those. A home belongs to the nearest street within 100 metres.
 - **Woods, rivers and lakes.** We measure the distance to their outline. A wood counts from 4 hectares and a lake from
   1 hectare on, by its real area, so that a strip of trees along a road doesn't.
+- **Homes for sale in a ward.** Most adverts name a street but no postcode, and many streets run through several wards.
+  But GetMovely searches in a circle and says how far each home is from its middle. So the home is on a bit of its street
+  that is just as far away, and we look whether that bit is in the ward. If both is possible, both wards show the home as
+  "maybe in the next ward". The page asks `beelive preview` for the list, because a web page can't ask GetMovely itself.
 - **Schools.** Results are averages over three years, because a single year group is small. Ofsted's old grades, new
   report cards and short inspections become one scale from 1 (poor) to 4 (outstanding).
 
@@ -174,6 +179,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | Bedrooms | The census: the shares of homes with 2+, 3+ and 4+ bedrooms must be within 10 points |
 | Building period | Council tax records of all homes: wards with many Edwardian homes must also sell many, and so on for every age. Four areas with a well-known history. Once, by hand, 11,800 London buildings on old Ordnance Survey maps: council tax records fit them best |
 | Sizes | The English Housing Survey: sold flats and houses must have its average size, within 10% |
+| Homes for sale | Once, by hand: agents' own websites, and homes whose postcode we know, see [data sources](data-sources.md#homes-for-sale) |
 | Everything | Every area has a number, or the catalogue says why not, and it is in a sensible range |
 
 The monthly update (phase 2) runs the same checks. If one fails, nothing ships and the app keeps its old data.

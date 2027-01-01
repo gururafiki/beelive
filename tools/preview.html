@@ -20,7 +20,7 @@
   td + td, th { text-align: right; padding-left: 8px; font-weight: 400 }
   [data-area] { cursor: pointer }
   [data-area]:hover { background: #f3f8fe }
-  [data-area] tr + tr td { border: 0; padding-top: 0 }
+  [data-area] tr + tr td, #sale tr + tr td { border: 0; padding-top: 0 }
   .no { color: #c22f30 }
   .yours { font-weight: 700 }
   th { vertical-align: bottom }
@@ -125,6 +125,7 @@
   const layers = { price: search.price, size: search.size, change: search.change, sold: search.sold, ...metrics }  // and "to_<station>" for each station that the user adds
   const chosen = name => new FormData($('filters')).getAll(name).filter(value => value !== '')
   const total = list => list.reduce((sum, n) => sum + n, 0)
+  const safe = text => `${text}`.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`)  // text from other websites must not be read as HTML
 
   // ---- The rules ----
 
@@ -299,6 +300,81 @@
     const types = chosen('type').map(type => ({ flat: 'flats', semi: 'semis' })[type] ?? `${type} houses`).join(', ')
     const more = [parts.includes('bedrooms') && `${chosen('bedrooms')[0]}+ bedrooms`, parts.includes('size') && `at least ${minSize(parts)} m²`].filter(Boolean).join(' and ')
     return parts.length ? [parts.includes('built') && ages, parts.includes('type') ? types : 'homes', more && `with ${more}`].filter(Boolean).join(' ') : 'all homes'
+  }
+
+  // ---- Homes for sale: links to the property portals, and the list of a ward if `beelive preview` can get one ----
+
+  const shapes = {}  // the outlines on the map
+
+  // The outline of an area in Google's short form for lines: each corner as the distance from the one before.
+  // A link takes only one line. So if an area has several parts, we connect them where they are closest. A scrap with three corners doesn't count.
+  function outline(level, i) {
+    const { type, coordinates } = shapes[level].features.find(({ properties }) => properties.id === data[level].id[i]).geometry
+    const parts = (type === 'Polygon' ? [coordinates] : coordinates).map(([ring]) => ring.slice(1)), step = Math.ceil(parts.flat().length / 300)
+    const corners = parts.map(ring => ring.filter((_, k) => k % step === 0)).filter(ring => ring.length > 3).reduce((a, b) => {
+      const [, j, k] = a.flatMap(([x, y], j) => b.map(([u, v], k) => [Math.hypot(x - u, y - v), j, k])).reduce((best, pair) => pair[0] < best[0] ? pair : best)
+      return [...a.slice(j), ...a.slice(0, j), ...b.slice(k), ...b.slice(0, k)]
+    })
+    const short = n => n < 32 ? String.fromCharCode(n + 63) : String.fromCharCode((n & 31 | 32) + 63) + short(n >> 5)
+    let before = [0, 0]
+    return [...corners, corners[0]].map(([lon, lat]) => {
+      const now = [lat, lon].map(v => Math.round(v * 1e5)), steps = now.map((v, k) => v - before[k])
+      before = now
+      return steps.map(n => short(n < 0 ? ~(n << 1) : n << 1)).join('')
+    }).join('')
+  }
+  function portals(level, i) {
+    const { low, high } = range('price'), [bedrooms] = chosen('bedrooms'), types = chosen('type'), district = data[level].district?.[i]
+    const link = (name, url, wishes) => `<a href="${safe(`${url}?${new URLSearchParams(Object.entries(wishes).filter(([, value]) => value))}`.replace(/\?$/, ''))}" target="_blank" rel="noreferrer">${name}</a>`
+    const place = `${!types.length || types.includes('flat') && types.length > 1 ? 'property' : types[0] === 'flat' ? 'flats' : 'houses'}/${district?.toLowerCase()}/`
+    return `See homes with photos on ${link('Rightmove', 'https://www.rightmove.co.uk/property-for-sale/find.html', {
+        locationIdentifier: `USERDEFINEDAREA^${JSON.stringify({ polylines: outline(level, i) })}`, minBedrooms: bedrooms, minPrice: low, maxPrice: high,
+        propertyTypes: types.map(type => type === 'semi' ? 'semi-detached' : type).join() })} for this ${level.slice(0, -1)}`
+      + (district ? `, or on ${link('Zoopla', `https://www.zoopla.co.uk/for-sale/${place}`, { beds_min: bedrooms, price_min: low, price_max: high })} and
+        ${link('OnTheMarket', `https://www.onthemarket.com/for-sale/${place}`, { 'min-bedrooms': bedrooms, 'min-price': low, 'max-price': high })} for all of ${district}` : '')
+  }
+
+  // What homes of this type and size usually sell for in a ward. Our prices go in steps of 10 m², so we look between two of them.
+  // An advert without a size gets the price of a small home with so many bedrooms.
+  function usual(i, { type, m2, bedrooms }) {
+    const size = m2 ?? 10 + 20 * bedrooms, step = Math.floor(size / 10) * 10
+    const { price } = market(soldIn('wards', i, k => type === 'house' ? homes.types[homes.type[k]] !== 'flat' : homes.types[homes.type[k]] === type))
+    const low = price(step), high = price(step + 10) ?? low
+    return low && high < 2e6 ? low + (high - low) * (size - step) / 10 : null
+  }
+  const asked = new Map()  // the answers so far
+  async function forSale(i) {
+    const box = $('sale'), { low, high } = range('price'), [least] = chosen('size'), [bedrooms] = chosen('bedrooms')
+    const today = new Date().toDateString(), query = `${new URLSearchParams([['ward', area], ...chosen('type').map(type => ['type', type]), ...Object.entries({ bedrooms, price_from: low, price_to: high }).filter(([, value]) => value)])}`
+    if (!asked.has(today + query)) {
+      box.innerHTML = '<small>Looking for homes …</small>'
+      await new Promise(done => setTimeout(done, 400))  // maybe the user is still choosing
+      if (!box.isConnected) return
+      asked.set(today + query, fetch(`/homes?${query}`).then(r => r.ok || r.status === 502 ? r.json() : {}).catch(() => ({})))
+    }
+    const { homes: found, lost, complete, url, credits, problem } = await asked.get(today + query)
+    if (problem) asked.delete(today + query)  // so that the next look asks again
+    if (!found) { box.innerHTML = problem ? `<small>GetMovely, our source for homes, ${safe(problem)}.</small>` : ''; return }
+
+    const adverts = found.filter(({ m2 }) => !least || !m2 || m2 >= least).map(advert => ({ ...advert, usual: usual(i, advert) }))
+      .map(advert => ({ ...advert, odd: advert.price && advert.price < advert.usual * 2 / 3 })).sort((a, b) => least ? !a.m2 - !b.m2 : 0)
+    const row = ({ price, usual, odd, bedrooms, words, m2, address, listed, url, sure }) => {
+      const days = Math.floor((Date.now() - Date.parse(listed)) / 864e5), more = price - usual
+      const verdict = odd ? '<span data-help="far_below" tabindex="0">Far below usual</span>' : !price || !usual || !m2 ? '' : Math.abs(more) <= usual / 10 ? 'Usual price for this size'
+        : `${pounds(Math.round(Math.abs(more) / 5000) * 5000)} ${more > 0 ? 'more' : 'less'} than usual for this size`
+      return `<tbody><tr><td><a href="${safe(url)}" target="_blank" rel="noreferrer">${bedrooms ? `${bedrooms} bed ` : ''}${safe(words)}</a>${m2 ? ` · ${m2}\u00a0m²` : ''}<td>${price ? pounds(price) : 'on request'}
+        <tr><td colspan="2">${verdict && `${verdict}<br>`}<small>${[safe(address), listed && (days < 1 ? 'new today' : `${days} day${days > 1 ? 's' : ''} on sale`),
+          !sure && 'maybe in the next ward'].filter(Boolean).join(' · ')}</small></tbody>`
+    }
+    const table = adverts => `<table>${adverts.map(row).join('')}</table>`, fair = adverts.filter(({ price, odd }) => price && !odd).map(({ price }) => price), unsized = adverts.filter(({ m2 }) => !m2).length
+    const parts = YOURS.filter(part => part !== 'built' && chosen(part).length), price = wanted({ id: 'price', ...range('price') })
+    const notes = [least && unsized && `${unsized} of them don’t give their size.`, chosen('built').length && 'Adverts don’t say when a home was built, so BeeLive can’t check that.',
+      lost && `${lost} more nearby do${lost > 1 ? '' : 'es'}n’t say on which street.`, !complete && 'There are more adverts here than BeeLive reads at once. Narrow your wishes for type, bedrooms or price to see all that fit.',
+      'GetMovely misses about 1 in 4 homes, so also look at the portals below.'].filter(Boolean)
+    box.innerHTML = `<b data-help="for_sale" tabindex="0">${complete || !adverts.length ? '' : 'At least '}${adverts.length || 'No'} home${adverts.length === 1 ? '' : 's'}${complete && fair.length ? `, from ${pounds(Math.min(...fair))}` : ''}</b><br><small>${homeText(parts)}${price && `, ${price}`}</small>`
+      + table(adverts.slice(0, 5)) + (adverts.length > 5 ? `<details class="more"><summary>${adverts.length - 5} more</summary>${table(adverts.slice(5))}</details>` : '')
+      + `<p><small>${notes.join(' ')}</small></p>`
+      + `<details class="more"><summary>Where this comes from</summary><small><a href="${safe(url)}" target="_blank" rel="noreferrer">GetMovely</a>, asked today. ${credits.map(safe).join(' ')}</small></details>`
   }
 
   // ---- The panel with the filters, made from the catalogue ----
@@ -532,6 +608,7 @@
       + (list.length ? '<h2>Your wishes</h2><table>' : '') + [...now.out[i].includes(RARE) ? [RARE] : [], ...list].map(wish => fits(wish, level, i)
         ? `<tr><td>✓ ${label(wish.id)}${tag(wish)}<td>${show(wish.id, values[wish.column][i])}`
         : `<tr class="no"><td>✕ ${label(wish.id)}${tag(wish)}<td>${show(wish.id, values[wish.column][i])}`).join('') + '</table>'
+      + `<h2>For sale now</h2><div id="sale"></div><p>${portals(level, i)}</p>`
       + `<h2>Your home</h2><small>${homeText()}</small><table>` + row('price')
       + row('sold', all < MIN_SOLD || !budget() ? '' : `<br><small>${Math.round(100 * affordable / all)}% of them for ${wanted({ id: 'price', ...range('price') })}</small>`) + '</table>'
       + (offers.length ? '<h3><span data-help="size" tabindex="0">What you get for your money</span></h3><table>' + offers.map(([price, m2]) => {
@@ -545,16 +622,21 @@
         return `<h3>${name}</h3><table>${main}</table>` + (rare && `<details class="more"><summary>More: ${more}</summary><table>${rare}</table></details>`)
       }).join('')
       + (from_borough ? '<small>* there is no figure for this ward alone, so this is the one of its borough</small>' : '')
+    if (level === 'wards') forSale(i)
   }
 
   // The text behind every "i": what the number means, what the choices mean, and where it comes from.
-  const MUST = {
+  const TEXTS = {
     must: 'With the tick, areas without this are left out. Without the tick it is a wish: areas that miss it are still shown, but further down.',
     must_home: 'With the tick, prices and sales are only for such homes, and areas that hardly have any are left out. Without the tick it is a wish: '
       + 'all homes count, and areas where at least 4 such homes a year are sold for your price come first.',
+    for_sale: 'Homes on sale now that match your type, bedrooms, size and price. The newest come first, those without a date last. “Usual” is what homes of the same type and size '
+      + 'sold for in this ward in the last 5 years, in today’s prices. Up to 10% more or less still counts as usual. A home with two adverts is here twice, and a few homes may already be under offer.',
+    far_below: 'At least a third below what such homes usually sell for here. Often the price is only for a share of the home (shared ownership), or the start of an auction. '
+      + 'It can also be a retirement home, or have a short lease.',
   }
   function help(id) {
-    if (MUST[id]) return MUST[id]
+    if (TEXTS[id]) return TEXTS[id]
     const share = { homes: 'Share of all homes in the area', people: 'Share of all residents', origin: 'Share of all residents' }
     const { group, about = share[group], source, unit, good, at_least, up_to, few = 20, many, none = 5, filter } = layers[id] ?? search[id]
     const how = filter === false || id in search && id !== 'change' || unit === 'minutes' || up_to ? ''
@@ -573,10 +655,10 @@
     bounds: [[-0.75, 51.2], [0.45, 51.8]], fitBoundsOptions: { padding: { left: 364, right: 350 } },
   })
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false })
-  map.on('load', () => {
+  map.on('load', async () => {
     const labels = map.getStyle().layers.find(l => l.type === 'symbol').id
     for (const l in data) {
-      map.addSource(l, { type: 'geojson', data: `/dist/${l}.geojson`, promoteId: 'id' })
+      map.addSource(l, { type: 'geojson', data: shapes[l] = await load(`${l}.geojson`), promoteId: 'id' })
       map.addLayer({ id: `${l}-fill`, source: l, type: 'fill', paint: {
         'fill-color': ['coalesce', ['feature-state', 'colour'], MISSING], 'fill-opacity': ['coalesce', ['feature-state', 'strength'], 0] } }, labels)
       map.addLayer({ id: `${l}-line`, source: l, type: 'line', paint: { 'line-color': '#fff', 'line-width': 1 } }, labels)

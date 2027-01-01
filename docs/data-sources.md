@@ -1,7 +1,7 @@
 # Data sources
 
-Everything here is free and open. Exact names, links and credit lines are in
-[metrics.yaml](../pipeline/metrics.yaml), and the app shows them.
+Everything here is free and open, except the [homes for sale](#homes-for-sale). Exact names, links and credit lines are
+in [metrics.yaml](../pipeline/metrics.yaml), and the app shows them.
 
 ## In use
 
@@ -49,12 +49,42 @@ HM Land Registry also publishes a monthly file that links new sales to property 
 
 | What | Situation | What we do instead |
 |---|---|---|
-| Homes for sale | Rightmove, Zoopla and OnTheMarket have no free access, and Rightmove prohibits scraping | Link to their search for the area. Decide on paid data in phase 4 |
+| Homes for sale | Rightmove, Zoopla and OnTheMarket have no free access and don't allow programs to read their sites | Links to their search for the area, and a list for your own use, see [below](#homes-for-sale) |
 | Georgian or Victorian? | Every open source has one group for all homes from before 1900. Colouring London collects building years, but has them for only 1 in 5 buildings in London and none outside | Listed buildings as a hint |
 | Planned homes outside London | The only open list is the national register of brownfield land. Some councils haven't updated it for years, others leave out how many homes they plan | The app says "Only known in London" |
 | Reviews of areas | No open data | How many residents are proud to live there, and our own reviews in phase 5 |
 | School catchment areas | Each council publishes its own, often as PDF | Show strong schools nearby |
 | Garage, parking or garden of one home | Not in any open data | Hints per area, such as how many households have two cars |
+
+## Homes for sale
+
+Everyone gets links to Rightmove, Zoopla and OnTheMarket, with the area, type, bedrooms and price already set. No program
+may open these sites, so after a change to the links, click each one yourself.
+
+On your own computer, `beelive preview` also lists the homes for sale in a ward. They come from
+[GetMovely](https://getmovely.co.uk/mcp), a free service that reads the portals. It allows personal use, but no copying.
+So we only ask when you open a ward, read at most 200 adverts, show at most 100 homes and forget them the next day. If
+GetMovely ever stops, the links are still there.
+
+How good is it? Checked on 31 December 2026:
+
+| Question | Answer |
+|---|---|
+| Are all homes there? | No, about 3 of 4. Of 236 homes that agents call available, 145 were there at the same price. By the agents' own pages, about a quarter of the others were already gone, and some just had a new price |
+| Are the listed homes still on sale? | Nearly all, 19 of 20. But of 182 homes that agents call under offer, 22 were still listed |
+| Are they in the right ward? | Of 399 homes in ten wards whose postcode we know, 370 land in the right one without it. 22 are shown as "maybe in the next ward", and 7 are wrong |
+| Do we know their size? | For 85% in Walthamstow, and for 52% to 68% in five other places. Without it there is no comparison with the usual price |
+
+To show homes to everyone, BeeLive needs a source that allows it, or written permission from GetMovely or MyPorta. These
+are the choices, as of December 2026:
+
+| Source | What you get | Cost | May BeeLive show it to everyone? |
+|---|---|---|---|
+| [MyPorta](https://www.myporta.co.uk/ai-assistants) | Price, type, bedrooms, status, link to the agent. No size | Free | Only with written permission |
+| [Flip Property](https://flipproperty.uk/price) | Price, address, position, type, bedrooms, price changes, link to the agent. No size | £0.001 per home, free for 14 days | Yes, when a user asks |
+| [PropertyData](https://propertydata.co.uk/api/pricing) | Price, type, bedrooms, position, days on sale, link, sometimes the size. No photos | £30 + VAT a month | Yes |
+| [PaTMa](https://www.patma.co.uk/property-data-api/pricing/) | The most detail: also description, tenure, agent and price history | £20 + VAT a month, and £0.002 to £0.008 per request | Its terms don't say, so ask |
+| [Homedata](https://homedata.co.uk/live-listings-api) | The feed of Home.co.uk | On request | By contract |
 
 ## Licences
 

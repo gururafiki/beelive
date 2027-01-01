@@ -1,6 +1,7 @@
 """Checks on the real data. If one fails, the new data must not go live."""
 
 import json
+import re
 from collections import Counter
 from functools import cache
 from itertools import pairwise
@@ -79,6 +80,14 @@ def test_every_area_is_there_once(level, count):
     assert {f["properties"]["id"] for f in load(f"{level}.geojson")["features"]} == set(ids)
     assert set(DATA[level]["borough"]) == set(config()["districts"].values())
     assert 12_000_000 < sum(DATA[level]["residents"]) < 13_500_000
+
+
+def test_every_ward_has_a_postcode_district():
+    """The one that most of its homes are in. Property portals search by it."""
+    districts = DATA["wards"]["district"]
+    assert len(districts) == LEVELS["wards"] and all(re.fullmatch(r"[A-Z]{1,2}\d[A-Z\d]?", district) for district in districts)
+    for ward, district in (("Chapel End, Waltham Forest", "E17"), ("Fairfield, Croydon", "CR0"), ("St Peters, St Albans", "AL1")):
+        assert districts[find(ward)[1]] == district
 
 
 def test_catalogue_is_complete():

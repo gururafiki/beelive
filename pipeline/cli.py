@@ -18,9 +18,11 @@ import time
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from pipeline.build import build
 from pipeline.common import DIST, ROOT, TABLES, db
+from pipeline.listings import STREETS, NoAnswer, homes_for_sale
 
 # `areas` comes first, because every other source needs it.
 SOURCES = ["areas", "census", "homes", "income", "deprivation", "prices", "crime", "schools", "places", "streets", "heritage",
@@ -54,10 +56,33 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 100  # browsers ask for many files at once. With the usual 5, some of them fail
 
 
+class Files(SimpleHTTPRequestHandler):
+    """The files of the project. And under /homes the homes for sale in a ward, because a web page can't ask for them itself."""
+
+    def do_GET(self):
+        address = urlsplit(self.path)
+        if address.path != "/homes" or not STREETS.exists():
+            return super().do_GET()
+        wishes = parse_qs(address.query)
+        try:
+            bedrooms, low, high = (int(wishes[name][0]) if name in wishes else None for name in ("bedrooms", "price_from", "price_to"))
+            status, answer = 200, homes_for_sale(wishes["ward"][0], tuple(wishes.get("type", [])), bedrooms, low, high)
+        except (KeyError, ValueError) as problem:
+            status, answer = 400, {"problem": repr(problem)}
+        except NoAnswer as problem:
+            status, answer = 502, {"problem": str(problem)}
+        body = json.dumps(answer).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
 def preview(port: int = 8000):
     if not DIST.exists():
         build()
-    server = Server(("localhost", port), partial(SimpleHTTPRequestHandler, directory=ROOT))
+    server = Server(("localhost", port), partial(Files, directory=ROOT))
     url = f"http://localhost:{port}/tools/preview.html"
     print(f"{url} (stop with Ctrl+C)")
     webbrowser.open(url)

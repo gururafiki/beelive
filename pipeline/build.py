@@ -78,6 +78,9 @@ def build():
         content["values"] = {name: values[name][0] for name in numbers()}
         if level == "ward":
             content["from_borough"] = {name: values[name][1] for name in numbers() if values[name][1]}
+            content["district"] = [district for _, district in con.execute(f"""
+                SELECT ward, arg_max(district, households) FROM '{TABLES}/districts.parquet' GROUP BY ward ORDER BY ward
+            """).fetchall()]
         write(f"{level}s.json", content)
 
         shapes = con.execute(f"SELECT area, shape FROM '{TABLES}/shapes.parquet' WHERE level = '{level}'").fetchall()
