@@ -54,6 +54,8 @@
 
 **Later**
 
+- [ ] Pictures on the cards that show everything an area has, such as its woods, water, pubs and station, not only what
+  you wished for
 - [ ] What a bit less or more money buys in an area, in m². So far only for your own budget
 - [ ] All results as a list, with the number behind each missed wish
 - [ ] On a computer: point at the map to see the name of an area and what it misses
