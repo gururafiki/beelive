@@ -6,8 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Check from 'lucide-react-native/icons/check'
 import Left from 'lucide-react-native/icons/chevron-left'
 import Right from 'lucide-react-native/icons/chevron-right'
+import Palette from 'lucide-react-native/icons/palette'
 import Search from 'lucide-react-native/icons/search'
+import { useChoices } from '@/choices'
+import { useShown } from '@/colours'
 import { cn } from '@/lib/utils'
+import { metric } from '@/search'
+import { pageOf } from '@/wishes'
 import { Button } from './ui/button'
 import { Icon } from './ui/icon'
 import { Text } from './ui/text'
@@ -117,6 +122,17 @@ export function Fold({ name, value, about, rank, children }: { name: string; val
         </View>
       </Pressable>
       {open && <View className="gap-2 pb-3.5">{children}</View>}
+    </View>
+  )
+}
+
+// What you can do with a number
+export function Actions({ id, variant = 'mint' }: { id: string; variant?: 'mint' | 'white' }) {
+  const { wishes } = useChoices(), wide = useWide()
+  return (
+    <View className="flex-row gap-2">
+      {metric(id).filter !== false && <Button size="pill" variant={variant} onPress={() => router.push(pageOf(id))}><Text>{id in wishes ? 'Change your wish' : 'Make it a wish'}</Text></Button>}
+      <Button size="pill" variant={variant} onPress={() => { useShown.setState({ id }); if (!wide) router.push('/map') }}><Icon as={Palette} /><Text>On the map</Text></Button>
     </View>
   )
 }

@@ -81,7 +81,7 @@ possible" works that way.
 |---|---|
 | `src/app/` | One file per screen, named like its address: `wish/[id].tsx` is `/wish/park` |
 | `src/components/` | Parts of screens: map, cards, tiles, houses that count |
-| `src/street/` | The picture of the street. `rules.ts` decides what stands where, `drawings.json` has all drawings |
+| `src/street/` | The pictures. `rules.ts` decides what stands where in the street, `twenty.ts` and `people.ts` draw the 20 people or homes of an area, `drawings.json` has all drawings |
 | `src/data.ts`, `src/search.ts` | Loads the numbers, finds and sorts the areas |
 | `src/names.ts` | Finds stations and areas by what you type. An area also by its borough, its postcode or a station nearby |
 | `src/colours.ts` | The steps and colours of the map when it shows a number |
@@ -103,6 +103,12 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
 - **All numbers of an area** are on its page, in closed sections. A number is green if it is among the best quarter of all
   wards, and orange among the worst. Facts such as origin have no colour. From there, a number can become a wish or colour the
   map.
+- **Numbers that make a whole**, such as ages, religions or types of homes, are one picture for each topic: 20 people or homes,
+  mixed as they are in the area, or a pie chart. The exact shares stand below, next to those of all areas together. Groups
+  differ by more than their colour, for example by clothes, front doors or landmarks. Apart from ethnic groups, what
+  somebody looks like has nothing to do with their group, so no picture links a look to a job or a degree.
+- **A new topic** needs an entry in `wholes` in [metrics.yaml](../pipeline/metrics.yaml), and in `twenty.ts` either what
+  stands behind the people (`BEHIND`) or a drawing for each part (`THINGS`). A test finds every part that nobody can draw.
 - **Colours on the map.** Most numbers have five steps with about the same number of areas in each. Shares of homes,
   minutes and changes have round limits instead. Changes have two colours that meet at zero.
 - **Compare** any two areas or boroughs. You choose each by name or on the map. Both are in the address, so "back" and
@@ -134,7 +140,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 
 | File | Content |
 |---|---|
-| `metrics.json` | The filter catalogue: names, help texts, choices, units, sources, dates and credit lines |
+| `metrics.json` | The filter catalogue: names, help texts, choices, units, sources, dates and credit lines. `wholes` has the topics whose numbers add up to 100%, and `average` the share of each of them in all areas together |
 | `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data. `centre` is a point inside the area, for its pin on the map. Wards also have their main postcode district, for the links to property portals |
 | `wards.geojson`, `boroughs.geojson` | Outlines for the map |
 | `sold_homes.json` | Homes sold per ward, type, building period, number of rooms, £25k price step and 10 m² size step. From it the app finds the typical price of any mix of homes, what size a budget buys, and how many are sold per year |
@@ -147,6 +153,9 @@ A ward without a figure of its own shows the one of its borough, and the app mar
   averaged by households. A big park or industrial estate doesn't distort a ward.
 - **Today's money.** Older sales are moved to the newest month with the official house price index of that borough
   and type of home.
+- **Average, or all areas together?** Next to a single number we show the ward in the middle: half of all wards have more,
+  half have less. For parts of a whole that doesn't work, because the middle wards of all parts don't add up to 100%. So
+  there we show the share in all areas together, such as 47% White British. In the ward in the middle it is 53%.
 - **Typical price.** Half of the homes you want cost less, half cost more. This needs the size of each home, which is
   only published for sales up to October 2024. So we take five years of sales and convert them to today's money. In the
   middle borough the result is within 2% of what homes of that type sold for lately.

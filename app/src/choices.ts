@@ -14,6 +14,10 @@ export const NOTHING: Choices = {
 export const useChoices = create<Choices>()(persist(() => NOTHING, { name: 'choices', version: 1, storage: createJSONStorage(() => AsyncStorage) }))
 export const choose = useChoices.setState
 
+// How you like to see numbers that make a whole
+type View = { view: 'pictures' | 'pies' }
+export const useView = create<View>()(persist((): View => ({ view: 'pictures' }), { name: 'view', storage: createJSONStorage(() => AsyncStorage) }))
+
 // One tap puts it in, the next one takes it out. The one that you tapped last comes last.
 export const toggle = (list: string[], one: string) => (list.includes(one) ? list.filter((other) => other !== one) : [...list, one])
 export const toggleMust = (id: string) => choose(({ musts }) => ({ musts: toggle(musts, id) }))

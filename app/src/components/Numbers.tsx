@@ -1,29 +1,27 @@
 // Everything we know about an area: each number next to the average, how prices changed, and the schools nearby
-import { Link, router } from 'expo-router'
-import Palette from 'lucide-react-native/icons/palette'
+import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useChoices } from '@/choices'
-import { useShown } from '@/colours'
 import { data, loadSchools, schools, type Level, type School } from '@/data'
 import { cn } from '@/lib/utils'
 import { below, column, metric, rank, step } from '@/search'
 import { amount, counts, explain, TYPES } from '@/words'
-import { pageOf } from '@/wishes'
 import { Groups } from './Groups'
-import { Fold, useOpen, useWide } from './parts'
+import { Actions, Fold, useOpen } from './parts'
 import { Button } from './ui/button'
-import { Icon } from './ui/icon'
 import { Text } from './ui/text'
+import { Wholes } from './Whole'
 
 type Place = { level: Level; area: number }
 
 export function Numbers({ level, area }: Place) {
+  const wholes = Object.values(data.catalogue.wholes)
   return (
     <View>
       <Text variant="head" className="text-[18px]">Everything about {data[level].name[area]}</Text>
       <Text variant="soft" className="mb-3">Green numbers are among the best quarter of all areas, orange ones among the worst.</Text>
-      <Groups of={({ years }) => !years} first={(group) => (group === 'prices' ? <Changes level={level} area={area} /> : group === 'schools' && level === 'wards' ? <><Schools area={area} phase="primary" /><Schools area={area} phase="secondary" /></> : null)}>
+      <Groups of={({ years }, id) => !years && !wholes.some(({ parts }) => id in parts)} first={(group) => (group === 'prices' ? <Changes level={level} area={area} /> : group === 'schools' && level === 'wards' ? <><Schools area={area} phase="primary" /><Schools area={area} phase="secondary" /></> : <Wholes group={group} level={level} area={area} />)}>
         {(id) => <Line id={id} level={level} area={area} />}
       </Groups>
     </View>
@@ -32,17 +30,14 @@ export function Numbers({ level, area }: Place) {
 
 // One number. It opens to what it means, where it comes from and what you can do with it.
 function Line({ id, level, area }: Place & { id: string }) {
-  const choices = useChoices(), wide = useWide(), { name, unit, gaps, filter, at_least, bedrooms } = metric(id), { values, from_borough, id: ids } = data[level], list = column(id, choices), number = values[list][area]
+  const choices = useChoices(), { name, unit, gaps, at_least, bedrooms } = metric(id), { values, from_borough, id: ids } = data[level], list = column(id, choices), number = values[list][area]
   const say = (v: number | null) => amount(id, v)[unit === 'pounds' || unit === 'energy' ? 1 : 0]
   const about = [unit !== 'energy' && counts(id, step(id, choices)), `average ${say(below(list, 0.5))}`, from_borough?.[list]?.includes(ids[area]) && 'for the whole borough'].filter(Boolean).join(', ')
   return (
     <Fold name={name} value={number == null ? '?' : say(number)} about={number == null ? gaps : about[0].toUpperCase() + about.slice(1)} rank={rank(id, list, number) ?? 'none'}>
       {(at_least ?? bedrooms) && <Text variant="soft">{(at_least ?? bedrooms)!.map((n) => `${at_least ? `${n} or more` : `${n} bedroom${n > 1 ? 's' : ''}`}: ${say(values[`${id}_${n}`][area])}`).join(', ')}</Text>}
       <Text variant="soft">{explain(id)}</Text>
-      <View className="flex-row gap-2">
-        {filter !== false && <Button size="pill" variant="mint" onPress={() => router.push(pageOf(id))}><Text>{id in choices.wishes ? 'Change your wish' : 'Make it a wish'}</Text></Button>}
-        <Button size="pill" variant="mint" onPress={() => { useShown.setState({ id }); if (!wide) router.push('/map') }}><Icon as={Palette} /><Text>On the map</Text></Button>
-      </View>
+      <Actions id={id} />
     </Fold>
   )
 }

@@ -12,7 +12,7 @@ const board = ([note, price]: string[]) => (note ? line(-64, 9, 'Figtree_700Bold
 
 // In the evening every colour gets darker and a bit blue, but windows, lamps and stars shine on
 const LIGHTS = ['#FFDB7D', '#F5D27A', '#FFC83D']
-const darker = (colour: string) => `#${[0.5, 0.55, 0.7].map((n, k) => Math.round(parseInt(colour.slice(1 + k * 2, 3 + k * 2), 16) * n).toString(16).padStart(2, '0')).join('')}`
+export const darker = (colour: string, by = [0.5, 0.55, 0.7]) => `#${by.map((n, k) => Math.round(parseInt(colour.slice(1 + k * 2, 3 + k * 2), 16) * n).toString(16).padStart(2, '0')).join('')}`
 const evening = (art: string) => art.replace(/#[0-9A-F]{6}/g, (colour) => (LIGHTS.includes(colour) ? colour : darker(colour)))
 
 function art(name: string, bedrooms = 0, text?: string[], night = false) {
@@ -20,13 +20,24 @@ function art(name: string, bedrooms = 0, text?: string[], night = false) {
   return (night ? evening(all) : all) + (text ? board(text) : '')
 }
 
-const wrap = (width: number, height: number, [x, y, w, h]: number[], inside: string) =>
+export const wrap = (width: number, height: number, [x, y, w, h]: number[], inside: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMax meet" style="display:block">${inside}</svg>`
 
 // A home, or only its middle part, so that a row of them looks like a terrace
 export function homeIn(name: string, width: number, height: number, middle = false) {
   const [w, h] = drawings[name].size!, third = middle && name.startsWith('terraced')
   return wrap(width, height, third ? [w / 3, -h - 2, w / 3, h + 2] : [middle ? -1 : -5, -h - (middle ? 2 : 8), w + (middle ? 2 : 10), h + (middle ? 2 : 8)], art(name, 2))
+}
+
+// A part of a bigger picture, such as a hat or a front door. {a} and {b} are its colours. What doesn't exist stays empty.
+export const piece = (name: string, a = '', b = '') => (drawings[name]?.art ?? '').replace(/{a}/g, a).replace(/{b}/g, b)
+
+// A home as a part of a bigger picture: it stands on 0, 0. Of a terrace, CELL leaves only the first two houses, so that it goes on next door.
+export const CELL = '<clipPath id="cell"><rect x="-17.5" y="-60" width="35" height="60"/></clipPath>'
+export function homeAt(name: string, width: number, height: number, whole = false) {
+  const [w, h] = drawings[name].size!, cut = !whole && name.startsWith('terraced'), part = cut ? (w * 2) / 3 : w
+  const home = `<g transform="scale(${Math.min(width / part, height / h).toFixed(3)}) translate(${-part / 2} 0)">${art(name, 2)}</g>`
+  return cut ? `<g clip-path="url(#cell)">${home}</g>` : home
 }
 
 // One drawing in its own box

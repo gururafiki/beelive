@@ -95,6 +95,40 @@ test('everything about an area: numbers, schools by name, and the way back', asy
   expect(problems).toEqual([])
 })
 
+test('who lives there, as pictures or as pie charts', async ({ page }) => {
+  const problems = await open(page, '/area/E05013884'), groups = button(page, /% in all areas$/), pressed = groups.and(page.locator('[aria-pressed=true]'))
+  for (const section of [/^Homes in the area/, /^People/, /^Origin and religion/]) await button(page, section).click()
+  await expect(groups).toHaveCount(63) // in twelve topics
+
+  // A tap on a group says more about it, and the next tap closes it again
+  await button(page, /Terraced:/).click()
+  await expect(page.getByText(/^Terraced houses: [\d.]+%/)).toBeVisible()
+  await expect(page.getByText(/^In all areas together it is/)).toBeVisible()
+  await button(page, /Flats:/).click()
+  await expect(page.getByText(/^Terraced houses: /)).toBeHidden()
+  await expect(page.getByText(/^Flats: [\d.]+%/)).toBeVisible()
+  await button(page, /Flats:/).click()
+  await expect(pressed).toHaveCount(0)
+
+  // You can also tap somebody in the picture. Who stands on the left is from the first group.
+  await button(page, /0–4:/).scrollIntoViewIfNeeded()
+  const name = (await button(page, /0–4:/).boundingBox())!
+  await page.mouse.click(name.x + 5, name.y - 40)
+  await expect(pressed).toHaveAccessibleName(/^Ages, 0–4: \d+% here/)
+
+  // What you like better stays, in all sections and after a restart
+  await button(page, 'Pie charts').last().click()
+  for (const choice of await button(page, 'Pie charts').all()) await expect(choice).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await button(page, /^Origin and religion/).click()
+  await expect(button(page, 'Pie charts')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, /Christian:/).click()
+  await page.getByText('On the map').click()
+  await expect(page.getByText('Christian', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^\d+%, Christian$/).first()).toBeVisible() // on the cards
+  expect(problems).toEqual([])
+})
+
 test('without the helper on this computer, there are only the links', async ({ page }) => {
   await page.route('http://localhost:8000/homes?*', (route) => route.abort())
   await open(page, '/map')

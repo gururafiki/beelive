@@ -37,6 +37,8 @@
 - [x] Tests: the rules behind search and picture, and a walk through the app in the browser
 - [x] Area page: all numbers in closed sections with their sources, the number of residents, and the schools nearby with
   results and Ofsted grade
+- [x] Numbers that make a whole, such as ages, religions or types of homes, as one picture of 20 people or homes for each
+  topic, or as a pie chart
 - [x] Price change for every type of home, in the section "Prices and costs" of the area page
 - [x] Homes for sale in the app, on your own computer, compared with the usual price for their size
 - [x] Map coloured by any number, such as price or crime, with a legend
@@ -45,12 +47,11 @@
 
 **Next, in this order**
 
-- [ ] Area page: numbers that make a whole, such as religions, ages or types of homes, as one picture for each topic instead of
-  separate lines. The missing groups are in the census files that we already have
 - [ ] Website online: Docker image, DNS line, own stack on the VM. Browsers must check the data files for a newer version
   every time, because app and data belong together
 - [ ] Monthly refresh on GitHub Actions
-- [ ] Android: the map for phones, and a file to install, built on GitHub
+- [ ] Android: the map for phones, and a file to install, built on GitHub. Check that the pictures of 20 homes open fast
+  enough there, because phones draw them piece by piece
 - [ ] iPhone
 
 **Later**

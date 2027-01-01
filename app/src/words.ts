@@ -23,7 +23,8 @@ export const haveAll = (n: number, level: Level) => `${unit(n, level)} ${n === 1
 export const whichOnes = ({ all, wishes }: Result, level: Level) =>
   wishes.some(({ id }) => id !== 'price') ? haveAll(all, level) : `${unit(all, level)} ${wishes.length ? 'at this price' : 'to choose from'}`
 export const years = (n: number) => (n === 1 ? 'a year' : `${n} years`)
-export const lower = (text: string) => text[0].toLowerCase() + text.slice(1)
+const NAMES = /^(Asian|Black|Buddhist|Christian|Edwardian|Georgian|Hindu|Jewish|Muslim|Sikh|Tube|White)\b/ // these keep their capital letter
+export const lower = (text: string) => (NAMES.test(text) ? text : text[0].toLowerCase() + text.slice(1))
 const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
 const list = (words: string[]) => words.join(', ').replace(/, ([^,]+)$/, ' or $1')
 

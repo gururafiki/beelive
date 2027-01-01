@@ -36,6 +36,7 @@ export type Metric = {
   more?: boolean
   filter?: boolean
   gaps?: string
+  average?: number // of a part of a whole: its share in all areas together
 }
 
 export type Source = { name: string; url: string; licences: string[]; credit: string; date: string }
@@ -46,6 +47,7 @@ export type Catalogue = {
   sources: Record<string, Source>
   search: Record<string, Metric>
   metrics: Record<string, Metric>
+  wholes: Record<string, { group: string; name: string; ordered?: boolean; parts: Record<string, string> }> // numbers that add up to 100%
 }
 
 export type Station = { id: string; name: string; lat: number; lon: number }
