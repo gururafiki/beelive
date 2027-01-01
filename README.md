@@ -2,16 +2,41 @@
 
 Find a lovely place to live in and around London, with the trade-offs in plain sight.
 
-BeeLive turns open data about prices, commute, schools, crime, noise and people into one map of 1,194 wards and
-62 boroughs. This repository has the data pipeline. The app comes next, see [tasks.md](tasks.md).
+You describe your home, your way home and what you would love nearby. A picture of a street changes with every choice.
+Then a map shows which of 1,194 wards and 62 boroughs have it all, and what you would give up in the others. All
+numbers come from open data about prices, commute, schools, crime, noise and people.
 
-## Start
+| Folder | Content |
+|---|---|
+| `app/` | The app. The website works, Android and iPhone come next, see [tasks.md](tasks.md) |
+| `pipeline/`, `tables/` | The data, from open sources to the files that the app loads |
+| `tools/` | A simple preview of all filters on a map, to check new data |
+| `docs/` | How it works, and where the data comes from |
 
-You need [uv](https://docs.astral.sh/uv/). It installs everything else.
+## Start the app
+
+You need [uv](https://docs.astral.sh/uv/) for the data and [Node](https://nodejs.org) 24 for the app. With
+[nvm](https://github.com/nvm-sh/nvm), `nvm install` in the folder `app` gets the right version.
 
 ```sh
-uv run beelive preview    # try the filters on a map
-uv run beelive build      # after the data changed: turn the tables in git into dist/, the files the app loads
+uv run beelive build      # once, and after the data changed: turn the tables in git into dist/, the files the app loads
+cd app
+npm install               # once
+npm start                 # opens http://localhost:8081
+```
+
+Before you commit a change of the app:
+
+```sh
+npm run check             # types
+npm test                  # the rules behind the search and the picture
+npm run test:screens      # builds the website and walks through it in Chrome, as on a phone and on a computer
+```
+
+## Work on the data
+
+```sh
+uv run beelive preview    # all filters on a map, with every number of an area
 uv run pytest             # check the data
 ```
 

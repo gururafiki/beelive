@@ -1,0 +1,100 @@
+// Small parts that several screens share
+import { router, type Href } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Check from 'lucide-react-native/icons/check'
+import Right from 'lucide-react-native/icons/chevron-right'
+import { cn } from '@/lib/utils'
+import { Button } from './ui/button'
+import { Icon } from './ui/icon'
+import { Text } from './ui/text'
+
+// A computer has space for the map next to everything else
+export const COLUMN = 420
+export const useWide = () => useWindowDimensions().width >= 1024
+
+// The white sheet below the picture, and the line at its end that always says how many areas there are
+export function Screen({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
+  return (
+    <View className="-mt-6 flex-1 overflow-hidden rounded-t-[26px] bg-white">
+      <ScrollView className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      {foot}
+    </View>
+  )
+}
+
+export function Foot({ big, small, more, label, to }: { big: string; small: string; more?: string; label: string; to: Href | (() => void) }) {
+  const { bottom } = useSafeAreaInsets()
+  return (
+    <View className="bg-white shadow-[0_-8px_24px_#1e2f3314]" style={{ paddingBottom: Math.max(bottom, 14) }}>
+      <View className="w-full max-w-[600px] flex-row items-center justify-between gap-3.5 self-center px-5 pt-3">
+        <View className="shrink">
+          <Text testID="count" aria-live="polite" numberOfLines={1} className="font-heading text-[21px] leading-[1.1] min-[360px]:text-[29px]">{big}</Text>
+          <Text variant="soft" className="text-[14.5px] leading-[1.15]">{small}</Text>
+          {!!more && <Text variant="soft" className="mt-0.5 text-[13px] leading-[1.15]">{more}</Text>}
+        </View>
+        <Button className="min-w-[130px] px-3.5 min-[360px]:min-w-[166px]" onPress={() => (typeof to === 'function' ? to() : router.push(to))}><Text>{label}</Text></Button>
+      </View>
+    </View>
+  )
+}
+
+// A few choices next to each other. "more" is a small second line, such as the number of areas.
+export type Chip<Key> = { key: Key; name: string; more?: string }
+export function Chips<Key extends string | number>({ options, value, onChange, className, pale = 'bg-mint' }: {
+  options: Chip<Key>[]; value?: Key; onChange: (key: Key) => void; className?: string; pale?: string
+}) {
+  return (
+    <View className={cn('flex-row gap-1.5', className)}>
+      {options.map(({ key, name, more }) => (
+        <Pressable key={key} role="button" aria-pressed={key === value} onPress={() => onChange(key)}
+          className={cn('min-h-11 min-w-10 flex-1 items-center justify-center rounded-[13px] px-1 py-1.5 transition-colors', key === value ? 'bg-brand' : pale)}>
+          <Text numberOfLines={1} className={cn('font-strong text-[15.5px] leading-[1.2]', key === value ? 'text-white' : 'text-brand')}>{name}</Text>
+          {!!more && <Text numberOfLines={1} variant="soft" className={cn('text-[13px] leading-[1.2]', key === value && 'text-[#ddf0e8]')}>{more}</Text>}
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+// A picture that you can tap, with its name below
+export function Tile({ name, on, tick, height = 72, sky = '#BFE3EC', centred, onPress, children }: {
+  name: string; on: boolean; tick?: boolean; height?: number; sky?: string; centred?: boolean; onPress: () => void; children: ReactNode
+}) {
+  return (
+    <Pressable role="button" aria-pressed={on} onPress={onPress} className="flex-1">
+      <View className="items-center justify-end overflow-hidden rounded-[15px] transition-colors" style={{ height, backgroundColor: sky }}>{children}</View>
+      {on && <View className="pointer-events-none absolute -inset-x-1 -top-1 rounded-[19px] border-[2.5px] border-brand" style={{ height: height + 8 }} />}
+      {on && tick && <View className="absolute right-1.5 top-1.5 size-6 items-center justify-center rounded-full bg-brand"><Icon as={Check} strokeWidth={3} className="size-4 text-white" /></View>}
+      <Text className={cn('mt-2 font-strong text-[14.5px] leading-[1.18]', centred && '-mx-2 text-center')}>{name}</Text>
+    </Pressable>
+  )
+}
+
+// A line that opens. Closed, it still says what is inside or what you chose.
+export function Fold({ name, value, about, children }: { name: string; value?: string; about?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <View className="border-t border-line">
+      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} className="min-h-[46px] flex-row items-center justify-between gap-3 py-2">
+        <View className="shrink"><Text variant="head">{name}</Text>{!!about && <Text variant="soft">{about}</Text>}</View>
+        <View className="flex-row items-center gap-1.5">
+          {!!value && <Text className="text-[15.5px] text-soft">{value}</Text>}
+          <Icon as={Right} strokeWidth={2.4} className={cn('size-[18px] text-soft transition-transform', open && 'rotate-90')} />
+        </View>
+      </Pressable>
+      {open && <View className="gap-2 pb-3.5">{children}</View>}
+    </View>
+  )
+}
+
+// A row of bars, such as how many areas have each price. "fill" gives the colour of a bar.
+export function Bars({ values, height, fill, gap = 2 }: { values: number[]; height: number; fill: (at: number) => string; gap?: number }) {
+  const most = Math.max(...values, 1)
+  return (
+    <View aria-hidden className="flex-row items-end" style={{ height, gap }}>
+      {values.map((n, at) => <View key={at} className={cn('flex-1 rounded-t-[3px] transition-all duration-300', fill(at))} style={{ height: Math.max(2, Math.round((n / most) * height)) }} />)}
+    </View>
+  )
+}

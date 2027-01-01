@@ -81,6 +81,12 @@ def build():
             content["district"] = [district for _, district in con.execute(f"""
                 SELECT ward, arg_max(district, households) FROM '{TABLES}/districts.parquet' GROUP BY ward ORDER BY ward
             """).fetchall()]
+        # A point inside each area, for its picture on the map
+        content["centre"] = [list(point) for point in con.execute(f"""
+            SELECT round(ST_X(point), 4), round(ST_Y(point), 4)
+            FROM (SELECT area, ST_PointOnSurface(ST_GeomFromGeoJSON(shape)) AS point FROM '{TABLES}/shapes.parquet' WHERE level = '{level}')
+            ORDER BY area
+        """).fetchall()]
         write(f"{level}s.json", content)
 
         shapes = con.execute(f"SELECT area, shape FROM '{TABLES}/shapes.parquet' WHERE level = '{level}'").fetchall()

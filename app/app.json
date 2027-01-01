@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "BeeLive",
+    "slug": "beelive",
+    "scheme": "beelive",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-font", ["expo-router", { "asyncRoutes": false }]],
+    "web": { "output": "single" }
+  }
+}

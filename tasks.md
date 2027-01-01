@@ -30,12 +30,40 @@
 
 ## Phase 2: Hosting and app
 
-- [ ] Preview map online: GitHub repository, Docker image, DNS line, own stack on the VM
+- [x] Agree on the look of the app: "My street", a picture of a street that changes with every choice
+- [x] Your home, your way home, pictures to tap for wishes, a page with choices or a slider for each wish, must-haves
+- [x] Map of wards and boroughs with cards, a page for each area, prices with links to property portals, comparison
+- [x] Layout for phones and computers, evening light after sunset, flags when an area has it all
+- [x] Tests: the rules behind search and picture, and a walk through the app in the browser
+
+**Next, in this order**
+
+- [ ] Area page: all numbers in closed sections with their sources, the number of residents, and the schools nearby with
+  results and Ofsted grade
+- [ ] Price change for every type of home on the area page. So far only for homes like yours
+- [ ] Homes for sale in the app, on your own computer. So far the list is only in the preview
+- [ ] Map coloured by any number, such as price or crime, with a legend
+- [ ] Way home without changes: choose "direct" or "at most 1 change" next to the minutes. No new data needed: the route
+  planner can limit the rides (`max_public_transport_rides`), and runs once more, about 25 minutes, for each choice
+- [ ] Compare the areas or boroughs you want: choose both by name or on the map. So far "Another one" only steps through
+  the 12 best results
+- [ ] Website online: Docker image, DNS line, own stack on the VM
 - [ ] Monthly refresh on GitHub Actions
-- [ ] Agree on the look of the app, then build the map with a ward and borough switch
-- [ ] Filter panel like the one in the preview, match score and "what you give up"
-- [ ] Area page, comparison of areas, links to property portals
-- [ ] Test builds on iPhone and Android
+- [ ] Android: the map for phones, and a file to install, built on GitHub
+- [ ] iPhone
+
+**Later**
+
+- [ ] What a bit less or more money buys in an area, in m². So far only for your own budget
+- [ ] All results as a list, with the number behind each missed wish
+- [ ] On a computer: point at the map to see the name of an area and what it misses
+- [ ] A search as a link, to send your street to somebody, and "Try an example"
+- [ ] A minimum price
+- [ ] Two people, one street
+- [ ] Think again about name and logo
+
+Left out to keep the app simple, the preview has them: home details as "nice to have" ("Edwardian, if possible"), more than
+two stations, and trips over 90 minutes.
 
 ## Phase 3: More signals
 

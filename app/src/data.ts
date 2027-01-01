@@ -1,0 +1,114 @@
+// The files that the pipeline makes, see "What the app loads" in docs/architecture.md.
+
+import type { Shape } from './portals.ts'
+
+export type Level = 'wards' | 'boroughs'
+type Numbers = (number | null)[]
+
+export type Areas = {
+  id: string[]
+  name: string[]
+  borough: string[]
+  residents: number[]
+  centre: [lon: number, lat: number][]
+  values: Record<string, Numbers>
+  district?: (string | null)[]
+  from_borough?: Record<string, string[]>
+}
+
+export type Metric = {
+  name: string
+  about?: string
+  unit: string
+  word?: string
+  source: string
+  group?: string
+  good?: 'high' | 'low'
+  at_least?: number[]
+  up_to?: number[]
+  few?: number
+  many?: number
+  none?: number
+  years?: number[]
+  bedrooms?: number[]
+  rooms?: Record<string, number>
+  only?: string
+  more?: boolean
+  filter?: boolean
+  gaps?: string
+}
+
+export type Source = { name: string; url: string; licences: string[]; credit: string; date: string }
+
+export type Catalogue = {
+  groups: Record<string, { name: string; about: string; more?: string }>
+  licences: Record<string, { name: string; url: string }>
+  sources: Record<string, Source>
+  search: Record<string, Metric>
+  metrics: Record<string, Metric>
+}
+
+export type Station = { id: string; name: string; lat: number; lon: number }
+
+// Homes sold in the last years: one row for each ward, type, age, number of rooms, price step and size step.
+export type Homes = {
+  types: string[]
+  ages: string[]
+  years: number
+  price_step: number
+  size_step: number
+  ward: number[]
+  type: number[]
+  age: number[]
+  rooms: number[]
+  price: number[]
+  size: number[]
+  n: number[]
+}
+
+export type Data = {
+  catalogue: Catalogue
+  wards: Areas
+  boroughs: Areas
+  homes: Homes
+  stations: Station[]
+}
+
+// The minutes home from each station that somebody travels to
+export const minutes: Record<string, Record<Level, Numbers>> = {}
+
+// Everything is loaded before the first screen, so the rest of the app can simply use `data`.
+export let data: Data
+
+// The website has the files next to the app. Phones get them from there.
+const fromWeb = async (name: string) => {
+  const answer = await fetch(`${process.env.EXPO_PUBLIC_WEBSITE ?? ''}/data/${name}`)
+  if (!answer.ok) throw new Error(`${name}: ${answer.status}`)
+  return answer.json()
+}
+let read: (name: string) => Promise<any> = fromWeb
+
+export async function load(from = fromWeb) {
+  read = from
+  const files = ['metrics.json', 'wards.json', 'boroughs.json', 'sold_homes.json', 'stations.json']
+  const [catalogue, wards, boroughs, homes, stations] = await Promise.all(files.map((file) => read(file)))
+  data = { catalogue, wards, boroughs, homes, stations }
+}
+
+export async function loadStation(id: string) {
+  minutes[id] ??= await read(`commute/${id}.json`)
+}
+
+// The outline of an area. The map has these files as well, so the browser usually knows them already.
+export async function loadShape(level: Level, id: string): Promise<Shape> {
+  const { features } = await read(`${level}.geojson`)
+  return features.find(({ properties }: any) => properties.id === id).geometry
+}
+
+export const station = (id: string) => data.stations.find((one) => one.id === id)
+
+// An area by its id. The City of London is both a ward and a borough, so the level that you look at comes first.
+export function find(id: string, level: Level) {
+  const other = level === 'wards' ? 'boroughs' : 'wards', at = (data[level].id.includes(id) ? level : other) as Level
+  return { level: at, area: data[at].id.indexOf(id) }
+}

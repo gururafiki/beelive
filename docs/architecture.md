@@ -8,7 +8,7 @@ shows which wards and boroughs fit, and every area says what you would give up t
 | Topic | Decision | Why |
 |---|---|---|
 | Backend | A Python pipeline that writes plain files. No database, no API | The data is read-only and a few MB, so the device can filter it instantly |
-| App | Expo for iOS, Android and web, with MapLibre and free OpenStreetMap maps | One codebase. Only the map needs a phone and a web version |
+| App | Expo for web, Android and iPhone, with MapLibre and free OpenStreetMap maps | One codebase. Only the map, the slider and the drawings need a version for phones and one for the web |
 | Hosting | One small nginx container on Muffin's Oracle VM, as its own stack | HTTPS, domain and monitoring already work there, and it costs nothing extra |
 | Updates | GitHub Actions once a month | Free. If a data check fails, nothing ships and the old data stays live |
 | Coverage | Greater London and 29 districts around the M25 | 62 boroughs and 1,194 wards. The City of London counts as one ward, because most of its wards have no residents to measure |
@@ -45,35 +45,59 @@ App on web, iOS, Android  filters and scores on the device
 
 They follow the order in which people look for a home, and ask the way people ask:
 
-1. **Your home:** type, building period, bedrooms, size, price from–to, how prices changed, and how many are sold per
-   year. All of it is about homes like the one described here, so this comes first. Size and price are linked both ways:
+1. **Your home:** type, building period, bedrooms, size, price, how prices changed, and how many are sold per year. All of it is about homes like the one described here, so this comes first. Size and price are linked both ways:
    choose 120 m² to see what that costs in each area, or choose £800,000 to see what size it buys. Once a home is
    described, areas with fewer than 4 sales of such homes a year are left out: there is hardly anything to buy.
-2. **Travel time** to any station.
+2. **Your way home** from any station, or from two if somebody else travels too.
 3. **Around it:** costs, schools, quiet and green, stations and shops, safety, homes, how the area is changing, people,
-   origin. Less common filters are behind "More". Closed sections and "More" name what is inside, so that no filter
-   seems to be missing.
+   origin. Less common filters are in closed sections that name what is inside, so that no filter seems to be missing.
 
 | Kind of filter | People choose | An area fits if |
 |---|---|---|
 | Things to count: outstanding schools, playgrounds, pubs | 1+, 2+, 3+ | at least half of its homes have that many nearby |
 | True or not for each home: a park within 500 m, away from traffic noise | Most homes, nearly all | at least 50% or 80% of its homes have it. For bad things such as railway noise: at most 20% or 5%, for floods at most 5% or 1% |
-| Better or worse: school results, crime, gardens, clean air | Better than average, best 25%. For changes also "not falling" or "not rising" | it is on the better side of the middle ward, or among the best quarter |
+| Better or worse: school results, crime, gardens, clean air | Better than average, best 25%. For changes also "not falling" or "not rising". In the app also a limit of your own, with a slider | it is on the better side of the middle ward, among the best quarter, or within your limit |
 | Costs: council tax, rent | Up to £1,500, £2,000 and so on | it costs no more. The rent is the one for the bedrooms you chose |
 | Neutral facts that are rare in most areas: planned homes, homes built since 2021 | Few, many | its number is below or above a fixed limit, such as 2% and 10% for planned homes |
-| Neutral facts: period homes, owner-occupied homes, origin | From–to on a slider with bars that show all wards | its number is in between |
+| Neutral facts: period homes, owner-occupied homes, origin | From–to, with a slider | its number is between the two handles |
 
 Every filter has a help text: what it counts, what the choices mean, and where and when the numbers come from. Below a
 filter in use you see how many more areas would fit without it. That shows which wish costs the most, and how the
 wishes affect each other.
 
-**Must-haves.** Every filter in use has a "Must have" tick. With it, areas without this are left out. The others are
+**Must-haves.** Every filter in use can be a must-have. With it, areas without this are left out. The others are
 listed by how many of the remaining wishes they miss, and each miss is shown with its number, such as "Primary school
 results: 67.2% instead of at least 69.4%".
 
-Type, building period, bedrooms and size are must-haves from the start, because they decide which sold homes count for
-prices and everything else about the home. Without the tick, all homes count, and it is a wish like any other: at least
-4 such homes a year should be sold there for the price you chose. "Edwardian, if possible" works that way.
+Type, building period, bedrooms and size decide which sold homes count for prices and everything else about the home. So
+in the app they are always must-haves. In the preview you can take the tick away. Then all homes count, and it is a
+wish like any other: at least 4 such homes a year should be sold there for the price you chose. "Edwardian, if
+possible" works that way.
+
+## The app
+
+| In `app/` | Content |
+|---|---|
+| `src/app/` | One file per screen, named like its address: `wish/[id].tsx` is `/wish/park` |
+| `src/components/` | Parts of screens: map, cards, tiles, houses that count |
+| `src/street/` | The picture of the street. `rules.ts` decides what stands where, `drawings.json` has all drawings |
+| `src/data.ts`, `src/search.ts` | Loads the numbers, finds and sorts the areas |
+| `src/wishes.ts`, `src/words.ts` | Names, icons and drawings of the wishes, and everything the app says about a number |
+| `src/brand.ts` | The name and the logo. The name is also in `app.json` and `public/manifest.json` |
+| `public/` | Files that are copied as they are. `data` is a link to `dist/`, so the app always shows the newest build |
+
+Everything that isn't special to BeeLive comes from ready-made packages: Expo Router for the screens, Tailwind CSS
+(through Uniwind) for styles, React Native Reusables for buttons and switches, Lucide for icons, Zustand to remember your
+choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFreeMap for the map, SunCalc for the sunset.
+
+- **The street** is a list of drawings, each with a place, a size and a layer. A choice makes a new list, and what was
+  there before glides to its new place. The same rules draw the street you wish for, the one of an area with what it
+  really has, and the small ones on the cards. Something an area misses is grey and dashed.
+- **Phone and computer.** On a phone, every question has its own screen. From a width of 1,024 pixels on, all questions are
+  in one column next to the map.
+- **New filters** appear by themselves, in their section and with a flag in the street. For a drawing of its own, add the
+  filter to `DRAWN` in `wishes.ts` and its place to `LEFT` or `RIGHT` in `rules.ts`.
+- **Your choices** stay on your device. There are no accounts. Only the map is loaded from somewhere else.
 
 ## The pipeline
 
@@ -99,7 +123,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | File | Content |
 |---|---|
 | `metrics.json` | The filter catalogue: names, help texts, choices, units, sources, dates and credit lines |
-| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data. Wards also have their main postcode district, for the links to property portals |
+| `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data. `centre` is a point inside the area, for its pin on the map. Wards also have their main postcode district, for the links to property portals |
 | `wards.geojson`, `boroughs.geojson` | Outlines for the map |
 | `sold_homes.json` | Homes sold per ward, type, building period, number of rooms, £25k price step and 10 m² size step. From it the app finds the typical price of any mix of homes, what size a budget buys, and how many are sold per year |
 | `stations.json`, `commute/<station>.json` | Minutes between home and one station, per ward and borough |

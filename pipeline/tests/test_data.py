@@ -90,6 +90,16 @@ def test_every_ward_has_a_postcode_district():
         assert districts[find(ward)[1]] == district
 
 
+@pytest.mark.parametrize("level", LEVELS)
+def test_pins_are_inside_their_area(level):
+    shapes = {feature["properties"]["id"]: feature["geometry"] for feature in load(f"{level}.geojson")["features"]}
+    for id, (x, y) in zip(DATA[level]["id"], DATA[level]["centre"], strict=True):
+        parts = shapes[id]["coordinates"] if shapes[id]["type"] == "MultiPolygon" else [shapes[id]["coordinates"]]
+        # A line from the point to the east crosses the outline an odd number of times.
+        edges = [edge for part in parts for ring in part for edge in pairwise(ring)]
+        assert sum((a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in edges) % 2, id
+
+
 def test_catalogue_is_complete():
     known = {"group", "source", "name", "about", "unit", "word", "good", "at_least", "up_to", "few", "many", "none", "years", "bedrooms",
              "only", "more", "filter", "gaps", "rooms"}
