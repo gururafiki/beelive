@@ -1,19 +1,17 @@
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { useChoices } from '@/choices'
-import { Fold, Foot, Screen } from '@/components/parts'
+import { Groups } from '@/components/Groups'
+import { Foot, Screen } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
 import { WishTile } from '@/components/WishTile'
-import { data } from '@/data'
 import { search } from '@/search'
 import { count, haveAll, optionName } from '@/words'
-import { DRAWN, nameOf } from '@/wishes'
-
-const pageOf = (id: string) => `/wish/${id === 'primary_results' ? 'outstanding_primary' : id}` as const
+import { DRAWN, nameOf, pageOf } from '@/wishes'
 
 export default function Add() {
-  const choices = useChoices(), { all } = search(choices), latest = Object.keys(choices.wishes).filter((id) => id !== 'sold').at(-1), { groups, metrics } = data.catalogue
+  const choices = useChoices(), { all } = search(choices), latest = Object.keys(choices.wishes).filter((id) => id !== 'sold').at(-1)
   return (
     <Screen foot={<>
       {latest && (
@@ -31,19 +29,14 @@ export default function Add() {
       <View className="mt-3">
         <Text variant="head">Everything else</Text>
         <Text variant="soft" className="mb-3">These hang in your street as a flag.</Text>
-        {Object.entries(groups).map(([group, { name, about, more }]) => {
-          const ids = Object.keys(metrics).filter((id) => metrics[id].group === group && metrics[id].filter !== false && !(id in DRAWN)), chosen = ids.filter((id) => id in choices.wishes).length
-          return ids.length > 0 && (
-            <Fold key={group} name={name} value={chosen ? `${chosen} chosen` : ''} about={[about, more].filter(Boolean).join(', ')}>
-              {ids.sort((a, b) => Number(!!metrics[a].more) - Number(!!metrics[b].more)).map((id) => (
-                <Pressable key={id} role="button" onPress={() => router.push(pageOf(id))} className="min-h-11 flex-row items-center justify-between gap-3 border-t border-line py-1.5">
-                  <Text className="flex-1 leading-[1.2]">{nameOf(id)}</Text>
-                  <Text className="font-strong text-[15px] text-brand">{id in choices.wishes ? optionName(id, choices) : 'Add'}</Text>
-                </Pressable>
-              ))}
-            </Fold>
-          )
-        })}
+        <Groups of={({ filter }, id) => filter !== false && !(id in DRAWN)} about={(ids) => ids.map(nameOf).join(', ')} value={(ids) => { const chosen = ids.filter((id) => id in choices.wishes).length; return chosen ? `${chosen} chosen` : '' }}>
+          {(id) => (
+            <Pressable role="button" onPress={() => router.push(pageOf(id))} className="min-h-11 flex-row items-center justify-between gap-3 border-t border-line py-1.5">
+              <Text className="flex-1 leading-[1.2]">{nameOf(id)}</Text>
+              <Text className="font-strong text-[15px] text-brand">{id in choices.wishes ? optionName(id, choices) : 'Add'}</Text>
+            </Pressable>
+          )}
+        </Groups>
       </View>
     </Screen>
   )

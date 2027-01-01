@@ -1,11 +1,12 @@
 // The way through the app on a phone. The numbers change every month, so the tests compare them with each other.
 import { expect, test } from '@playwright/test'
 import { NOTHING } from './example.ts'
-import { button, heading, number, open } from './walk.ts'
+import { button, forSale, heading, number, open } from './walk.ts'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
 test('from your home to homes for sale', async ({ page }) => {
+  await forSale(page)
   const problems = await open(page, '/', NOTHING)
   await heading(page, 'Your home')
   const everywhere = await number(page, 'count')
@@ -55,9 +56,52 @@ test('from your home to homes for sale', async ({ page }) => {
   const rightmove = new URL((await page.getByRole('link', { name: 'Rightmove' }).getAttribute('href'))!)
   expect(rightmove.hostname).toBe('www.rightmove.co.uk')
   expect(Object.fromEntries(rightmove.searchParams)).toMatchObject({ minBedrooms: '3', maxPrice: '700000', propertyTypes: 'terraced' })
+  await heading(page, /^6 homes for sale now, from £/)
+  await expect(page.getByText('Far below usual')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Example Road/ })).toHaveCount(5)
+  await button(page, 'Show all 6').click()
+  await expect(page.getByRole('link', { name: /Example Road 6/ })).toHaveAttribute('href', 'https://example.org/6')
   await page.goBack()
   await heading(page, name)
   expect(problems).toEqual([])
+})
+
+test('everything about an area: numbers, schools by name, and the way back', async ({ page }) => {
+  const problems = await open(page, '/map')
+  await page.getByRole('link', { name: /^Open / }).first().click()
+  await heading(page, /^Everything about/)
+  await button(page, /^Prices and costs/).click()
+  await expect(page.getByText('Change over')).toBeVisible()
+  await button(page, /^Schools/).click()
+  await expect(page.getByText(/The average school has \d+%/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /near \d+ of 100 homes/ }).first()).toHaveAttribute('href', /reports\.ofsted\.gov\.uk/)
+  await button(page, /^Safety/).click()
+  await button(page, /^Burglary/).click()
+  await expect(page.getByText(/^Recorded by the police in 12 months/)).toBeVisible()
+  await button(page, 'Make it a wish').click()
+  await heading(page, 'Burglary')
+  await button(page, 'Done').click()
+  await expect(page.getByText(/^Recorded by the police in 12 months/)).toBeInViewport() // the page is where you left it
+
+  await button(page, 'On the map').click()
+  await expect(page.getByTestId('headline')).toHaveText('Burglary')
+  await expect(page.getByTestId('legend')).toBeVisible()
+  await button(page, 'Colours').click()
+  await page.getByRole('radio', { name: 'Typical price' }).click()
+  await expect(page.getByTestId('headline')).toHaveText('Typical price')
+  await expect(page.getByTestId('legend')).toContainText('£')
+  await button(page, 'Show how well areas fit').click()
+  await expect(page.getByTestId('headline')).toHaveText(/it all$/)
+  expect(problems).toEqual([])
+})
+
+test('without the helper on this computer, there are only the links', async ({ page }) => {
+  await page.route('http://localhost:8000/homes?*', (route) => route.abort())
+  await open(page, '/map')
+  await page.getByRole('link', { name: /^Open / }).first().click()
+  await button(page, 'Prices and homes').click()
+  await expect(page.getByText(/run “uv run beelive homes”/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Zoopla' })).toBeVisible()
 })
 
 test('limits of your own, with a slider', async ({ page }) => {
@@ -102,6 +146,8 @@ test('a second place, and another station', async ({ page }) => {
   await open(page, '/way')
   const one = await number(page, 'count')
   await page.getByText('Someone else travels too?').click()
+  await expect(button(page, 'Bank')).toBeVisible()
+  await expect(button(page, 'Kings Cross')).toHaveCount(0) // the first one already starts there
   await page.getByRole('textbox', { name: 'Station' }).fill('canary')
   await button(page, 'Canary Wharf').click()
   await expect(page.getByText('And from Canary Wharf, at most')).toBeVisible()
@@ -118,14 +164,52 @@ test('nothing fits: the picture says what would help', async ({ page }) => {
   await expect(page.getByText('Loosen a must-have to see some')).toBeVisible()
 })
 
-test('two streets next to each other', async ({ page }) => {
+test('two streets next to each other, and you choose both', async ({ page }) => {
   const problems = await open(page, '/map')
   await page.getByRole('link', { name: /^Open / }).nth(1).click()
   await button(page, 'Compare').click()
   await heading(page, 'Which street?')
-  const rival = () => page.getByRole('link', { name: /^Open / }).last().getAttribute('aria-label'), before = await rival()
-  await button(page, 'Another one').click()
-  await expect.poll(rival).not.toBe(before)
   await expect(page.getByText(/Would you pay|They cost about the same|less and gives up little/)).toBeVisible()
+  const two = () => button(page, /^Change /).evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')!.replace('Change ', ''))), [first, match] = await two()
+  expect(match).not.toBe(first)
+
+  await button(page, `Change ${match}`).click() // by its name
+  await heading(page, `Compare with ${first}`)
+  await expect(page.getByText('All boroughs')).toBeVisible()
+  await page.getByRole('textbox', { name: 'Area' }).fill('merton')
+  await button(page, /^Merton\s*The whole borough/).click()
+  await expect.poll(two).toEqual([first, 'Merton'])
+
+  await button(page, `Change ${first}`).click() // on the map
+  await button(page, 'Choose on the map').click()
+  await expect(page.getByTestId('headline')).toHaveText('Compare with Merton')
+  const card = button(page, /^Compare with /).first(), chosen = (await card.getAttribute('aria-label'))!.replace('Compare with ', '')
+  await card.click()
+  await expect.poll(two).toEqual([chosen, 'Merton'])
+
+  await button(page, `Change ${chosen}`).click()
+  await page.getByRole('textbox', { name: 'Area' }).fill('walthamstow c')
+  await button(page, /near Walthamstow Central/).first().click()
+  await heading(page, 'Which street?')
+  await page.goBack() // the lists are gone, so you are where you started
+  await heading(page, first)
+  await button(page, 'Back').click()
+  await expect(page.getByTestId('headline')).toHaveText(/it all$/)
+  expect(problems).toEqual([])
+})
+
+test('direct, or with one change', async ({ page }) => {
+  const problems = await open(page, '/way'), any = await number(page, 'count')
+  await expect(button(page, `Any ${any} areas`)).toHaveAttribute('aria-pressed', 'true')
+  await button(page, /^Direct/).click()
+  await expect(page.getByText('One train or bus, and up to 15 minutes on foot')).toBeVisible()
+  await expect.poll(() => number(page, 'count')).toBeLessThan(any)
+  const direct = await number(page, 'count')
+  await button(page, /^At most 1/).click()
+  await expect.poll(() => number(page, 'count')).toBeGreaterThan(direct)
+  await button(page, /^Direct/).click()
+  await button(page, 'Next').click()
+  await button(page, 'Next').click()
+  await expect(page.getByText('45 min from Kings Cross, direct')).toBeVisible()
   expect(problems).toEqual([])
 })

@@ -27,6 +27,38 @@ test('choices on the left change the map on the right', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('the map shows any number, and the page stays open', async ({ page }) => {
+  const problems = await open(page, '/')
+  await button(page, 'Colours').click()
+  await button(page, /^Safety/).click()
+  await page.getByRole('radio', { name: 'All crime' }).click()
+  await expect(page.getByTestId('headline')).toHaveText('All crime')
+  await page.getByRole('radio', { name: 'Burglary' }).click()
+  await expect(page.getByTestId('headline')).toHaveText('Burglary')
+  await page.getByRole('radio', { name: /^How well areas fit/ }).click()
+  await expect(page.getByTestId('headline')).toHaveText(/it all$/)
+  expect(problems).toEqual([])
+})
+
+test('while you compare, a tap on the map chooses the other area', async ({ page }) => {
+  const problems = await open(page, '/'), card = (at: number) => page.getByRole('link', { name: /^Open / }).nth(at)
+  const first = (await card(0).getAttribute('aria-label'))!.replace('Open ', '')
+  await card(0).click()
+  await button(page, 'Compare').click()
+  await expect(page.getByTestId('headline')).toHaveText(`Compare with ${first}`)
+  const third = button(page, /^Compare with /).nth(2), name = (await third.getAttribute('aria-label'))!.replace('Compare with ', '')
+  await third.click()
+  await expect(button(page, `Change ${name}`)).toBeVisible()
+  await expect(button(page, `Change ${first}`)).toBeVisible()
+  await button(page, `Change ${first}`).click()
+  await heading(page, `Compare with ${name}`)
+  const pin = page.getByRole('region', { name: 'Map' }).getByRole('button', { pressed: false }).first(), other = (await pin.getAttribute('aria-label'))!
+  await pin.click()
+  await expect(button(page, `Change ${other}`)).toBeVisible()
+  await expect(button(page, `Change ${name}`)).toBeVisible()
+  expect(problems).toEqual([])
+})
+
 test('pages that only phones have lead to the one page', async ({ page }) => {
   for (const path of ['/way', '/list', '/map']) {
     await open(page, path)

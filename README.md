@@ -48,16 +48,20 @@ uv run beelive data prices rents crime schools places streets heritage floods pl
 
 uv run beelive data                            # everything except the two below
 uv run --group noise beelive data noise        # once per edition of the noise maps
-uv run --group commute beelive data commute    # needs Java 21 and 16 GB of memory, about 25 minutes
+uv run --group commute beelive data commute    # needs Java 21 and 16 GB of memory, about an hour
 ```
 
 Java 21 can be any installation that `JAVA_HOME` points to, or one unpacked into `data/tools/jdk-21`
 ([download](https://adoptium.net/temurin/releases/?version=21)).
 
-To also see homes for sale in the preview, load all postcodes and streets once (a download of about 700 MB):
+## Homes for sale on your own computer
+
+Load all postcodes and streets once, a download of about 700 MB. After that the preview lists homes for sale. The app lists
+them too while the second command runs next to `npm start`:
 
 ```sh
 uv run beelive data areas streets
+uv run beelive homes
 ```
 
 The homes come from GetMovely and are for your own use only, see [homes for sale](docs/data-sources.md#homes-for-sale).

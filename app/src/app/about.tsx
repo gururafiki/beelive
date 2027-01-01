@@ -1,12 +1,9 @@
 // Where all the numbers come from. Their owners ask for these lines.
 import { Link } from 'expo-router'
-import Left from 'lucide-react-native/icons/chevron-left'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NAME } from '@/brand'
-import { goBack } from '@/components/Header'
-import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
+import { PageTitle } from '@/components/parts'
 import { Text } from '@/components/ui/text'
 import { data } from '@/data'
 
@@ -14,10 +11,7 @@ export default function About() {
   const { top, bottom } = useSafeAreaInsets(), { sources, licences } = data.catalogue
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="gap-4 px-5" contentContainerStyle={{ paddingTop: top + 10, paddingBottom: bottom + 24 }}>
-      <View className="flex-row items-center gap-3">
-        <Button variant="mint" size="round" aria-label="Back" onPress={() => goBack('/')}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>
-        <Text variant="title" className="shrink text-[25px]">Where the numbers come from</Text>
-      </View>
+      <PageTitle back="/">Where the numbers come from</PageTitle>
       <Text variant="body">{NAME} uses open data about London and 29 districts around it. Your choices stay on your device. The numbers are averages for whole areas, so please look at a home and its street yourself before you decide.</Text>
       {Object.values(sources).map(({ name, url, date, credit, licences: under }) => (
         <View key={name} className="gap-1 border-t border-line pt-3">

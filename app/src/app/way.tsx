@@ -6,7 +6,7 @@ import { AreaMap } from '@/components/AreaMap'
 import { Foot, Screen, useWide } from '@/components/parts'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
-import { BANDS, Change, reachable, SecondPlace, SHADES, Train, wayText } from '@/components/WayForm'
+import { BANDS, Change, Changes, reachable, SecondPlace, SHADES, Train, wayText } from '@/components/WayForm'
 import { data, station } from '@/data'
 import { ANY_DISTANCE, search } from '@/search'
 import { count, whichOnes } from '@/words'
@@ -23,10 +23,11 @@ export default function Way() {
         <View className="flex-1"><Text className="font-strong leading-[1.2]">From {station(first.station)!.name}</Text><Text variant="soft">by train, Tube, tram and bus, around 6 pm</Text></View>
         <Change place={1} />
       </View>
-      <View className="h-[30px] flex-row items-center justify-between"><Text variant="head">How long may it take?</Text><Text testID="way" variant="big">{wayText(first.minutes)}</Text></View>
+      <View className="h-[30px] flex-row items-center justify-between"><Text variant="head">How long may it take?</Text><Text testID="way" variant="big" className="shrink-0">{wayText(first.minutes)}</Text></View>
       <Train />
+      <Changes place={0} />
       <View className="overflow-hidden rounded-[20px]" style={{ height: second ? 128 : 196 }}>
-        <AreaMap still level={level} from={first.station} fit={inReach.map((area) => data[level].centre[area])} space={{ top: 24, bottom: 24, left: 24, right: 24 }}
+        <AreaMap still level={level} from={first.station} fit={inReach.map((area) => data[level].centre[area])} space={{ top: 24, bottom: 44, left: 40, right: 40 }}
           colours={ways.map((way) => (way == null || way > limit ? null : SHADES.at(BANDS.findIndex((band) => way <= band))!))} />
         <Text className="absolute bottom-1.5 left-3 text-[10.5px] text-soft">© OpenMapTiles © OpenStreetMap</Text>
       </View>

@@ -19,6 +19,8 @@ import { Drawing } from '@/street/Drawing'
 import { mine, ofArea } from '@/street/pictures'
 import { Street } from '@/street/Street'
 import { areas, inSentence } from '@/words'
+import { pageOf } from '@/wishes'
+import { goBack } from './parts'
 import { Button } from './ui/button'
 import { Icon } from './ui/icon'
 import { Text } from './ui/text'
@@ -36,8 +38,6 @@ const SIZES: Record<string, { height: number; ground: number; tall: number; sun:
 const lower = ({ height, ground, tall, sun: [x, y] }: (typeof SIZES)[string], k: number): (typeof SIZES)[string] => ({ height: height * k, ground: ground * k, tall: tall * k, sun: [x, y * k] }) // for a phone held sideways
 const STEPS = ['home', 'way', 'add']
 const isDark = (now = new Date()) => { const { sunrise, sunset } = getTimes(now, 51.5, -0.12); return now < sunrise! || now > sunset! } // in London
-
-export const goBack = (otherwise: Href) => (router.canGoBack() ? router.back() : router.replace(otherwise))
 
 export function Header({ width, wide, ready }: { width: number; wide: boolean; ready: boolean }) {
   const [, path, id] = usePathname().split('/'), { look } = useGlobalSearchParams<{ look?: string }>()
@@ -58,7 +58,7 @@ export function Header({ width, wide, ready }: { width: number; wide: boolean; r
     return { picture: { ...picture, musts } }
   }
   const open = (wish: string) => page === 'area' ? router.setParams({ look: wish === look || wish === 'home' ? undefined : wish })
-    : router.push(['home', 'price', 'sold'].includes(wish) ? '/' : wish === 'way' ? '/way' : `/wish/${wish === 'primary_results' ? 'outstanding_primary' : wish}`)
+    : router.push(['home', 'price', 'sold'].includes(wish) ? '/' : wish === 'way' ? '/way' : pageOf(wish))
 
   const night = page !== 'way' && isDark()
 

@@ -1,6 +1,9 @@
 // The search: what homes like yours cost in every area, and which of your wishes each area misses.
 // docs/architecture.md explains the numbers. All of it runs on the device.
-import { data, minutes, type Level, type Metric } from './data.ts'
+import { data, minutes, type Changes, type Level, type Metric } from './data.ts'
+
+// Where you travel from in the evening, how long that may take, and how often you would change. Without "changes" any way counts.
+export type Place = { station: string; minutes: number; changes?: Changes }
 
 // What you chose. An empty list and a 0 mean "any".
 export type Choices = {
@@ -9,7 +12,7 @@ export type Choices = {
   bedrooms: number
   size: number // m²
   price: number // the highest typical price
-  places: { station: string; minutes: number }[] // where you travel from in the evening, and how long that may take
+  places: Place[]
   years: number // for the price trend
   wishes: Record<string, string> // a filter of the catalogue, and which of its options
   musts: string[]
@@ -30,8 +33,8 @@ export const metric = (id: string): Metric =>
   id.startsWith('to_') ? data.catalogue.search.minutes : (data.catalogue.search[id] ?? data.catalogue.metrics[id])
 
 // The number that this share of all wards stays below. "Average" is the middle ward, also for boroughs.
-function below(id: string, share: number) {
-  const list = data.wards.values[id].filter((value) => value != null).sort((a, b) => a - b)
+export function below(column: string, share: number) {
+  const list = data.wards.values[column].filter((value) => value != null).sort((a, b) => a - b)
   return list[Math.floor(list.length * share)]
 }
 
@@ -53,10 +56,26 @@ export function options(id: string): Option[] {
   return good === 'high' ? high : [...high, ...low] // a neutral fact: both directions are fine
 }
 
-// Some filters have several lists of numbers: one for each "at least", or one for each number of bedrooms.
-function column(id: string, key: string, { bedrooms }: Choices) {
-  const { at_least, bedrooms: sizes } = metric(id)
-  return at_least ? `${id}_${key}` : sizes ? `${id}_${Math.min(bedrooms || 2, sizes.at(-1)!)}` : id
+// Some numbers have several lists: one for each "at least", for each number of bedrooms, or for so many years.
+export function step(id: string, { bedrooms, wishes, years }: Choices, key = wishes[id]) {
+  const { at_least, bedrooms: sizes, years: since } = metric(id)
+  return at_least ? (at_least.find((n) => `${n}` === key) ?? at_least[0]) : sizes ? Math.min(bedrooms || 2, sizes.at(-1)!) : since && years
+}
+export function column(id: string, choices: Choices, key?: string) {
+  const place = placeOf(id, choices)
+  return place ? columnOf(place) : id in data.catalogue.metrics ? [id, step(id, choices, key)].filter(Boolean).join('_') : id
+}
+
+// The minutes from a place have the id "to_<station>", and the list of the direct ways is called "to_<station>/direct".
+const columnOf = ({ station, changes }: Place) => [`to_${station}`, changes].filter(Boolean).join('/')
+export const placeOf = (id: string, { places }: Choices) => places.find(({ station }) => id === `to_${station}`)
+export const wayHome = ({ station, changes }: Place, level: Level) => (changes ? minutes[station][changes] : minutes[station])[level]
+
+// Is this one of the best or the worst quarter of all wards? Only where more is better or worse.
+export function rank(id: string, column: string, number: number | null) {
+  const { good } = metric(id)
+  if (!good || number == null) return
+  return number > below(column, 0.75) ? (good === 'high' ? 'best' : 'worst') : number < below(column, 0.25) ? (good === 'low' ? 'best' : 'worst') : undefined
 }
 
 // A plain fact, such as where people were born: more isn't better or worse, so you choose from where to where.
@@ -77,7 +96,7 @@ function range(key: string) {
 
 export function wish(id: string, key: string, choices: Choices): Wish {
   const { low, high } = key.includes('..') ? range(key) : (options(id).find((option) => option.key === key) ?? { low: undefined, high: undefined })
-  return { id, column: column(id, key, choices), low, high, must: choices.musts.includes(id) }
+  return { id, column: column(id, choices, key), low, high, must: choices.musts.includes(id) }
 }
 
 // Everything you chose that an area can miss. The home itself is not here: it decides which homes count.
@@ -85,8 +104,8 @@ export function wishes(choices: Choices): Wish[] {
   const { price, places, musts } = choices
   return [
     ...(price ? [{ id: 'price', column: 'price', high: price, must: musts.includes('price') }] : []),
-    ...places.filter(({ minutes }) => minutes && minutes < ANY_DISTANCE)
-      .map(({ station, minutes }) => ({ id: `to_${station}`, column: `to_${station}`, high: minutes, must: musts.includes('way') })),
+    ...places.map((place) => ({ id: `to_${place.station}`, column: columnOf(place), high: place.minutes < ANY_DISTANCE ? place.minutes || undefined : undefined, must: musts.includes('way') }))
+      .filter(({ column, high }) => high || column.includes('/')),
     ...Object.entries(choices.wishes).map(([id, key]) => wish(id, key, choices)),
   ]
 }
@@ -104,7 +123,7 @@ function prepare() {
 }
 
 // The rows with homes like yours in one area. The size comes later, because the price for a size also needs smaller homes.
-export function soldIn(level: Level, area: number, { types, ages, bedrooms }: Choices) {
+export function soldIn(level: Level, area: number, { types, ages, bedrooms }: Pick<Choices, 'types' | 'ages' | 'bedrooms'>) {
   prepare()
   const { homes, catalogue } = data, rows: number[] = []
   const type = homes.types.map((name) => !types.length || types.includes(name)), age = homes.ages.map((name) => !ages.length || ages.includes(name))
@@ -143,6 +162,14 @@ function priceForSize(rows: number[], m2: number) {
   for (let d = 0; near.length < 50 && d < 31; d++)
     for (const at of [wanted + d, wanted - 1 - d]) for (const one of sold[at] ?? []) near.push((one * wanted) / (at + 0.5))
   return Math.min(2e6, Math.round(Float64Array.from(near).sort()[near.length >> 1] / 5000) * 5000)
+}
+
+// What a home for sale usually costs there. Our sizes go in steps of 10 m², so we look between two of them. Without a size, it counts
+// as a small home with so many bedrooms, and without a type, we can't say.
+export function usualFor(level: Level, area: number, { type, m2, bedrooms }: { type: string; m2: number | null; bedrooms: number | null }) {
+  const size = m2 ?? 10 + 20 * (bedrooms ?? 0), step = Math.floor(size / 10) * 10, types = data.homes.types.filter((one) => one === type || (type === 'house' && one !== 'flat'))
+  const rows = types.length ? soldIn(level, area, { types, ages: [], bedrooms: 0 }) : [], low = priceForSize(rows, step), high = priceForSize(rows, step + 10) ?? low
+  return low && high! < 2e6 ? low + ((high! - low) * (size - step)) / 10 : null
 }
 
 // For every area: the typical price of homes like yours, its change, how many are sold per year, and what most of them look like.
@@ -191,7 +218,8 @@ export type Result = {
 
 // The number of an area for a wish, and whether that is enough
 export function value({ column }: Wish, level: Level, { price, change, sold }: Market, area: number) {
-  const numbers = column.startsWith('to_') ? minutes[column.slice(3)][level] : ({ price, change, sold } as Record<string, (number | null)[]>)[column]
+  const [station, changes] = column.slice(3).split('/') as [string, Changes?]
+  const numbers = column.startsWith('to_') ? wayHome({ station, minutes: 0, changes }, level) : ({ price, change, sold } as Record<string, (number | null)[]>)[column]
   return (numbers ?? data[level].values[column])[area]
 }
 export const fits = ({ low = -Infinity, high = Infinity }: Wish, number: number | null) => number != null && number >= low && number <= high
@@ -210,10 +238,11 @@ function find(choices: Choices): Result {
   const misses = homes.price.map((price, area) => price == null ? null : list.filter((wish) => !fits(wish, value(wish, choices.level, homes, area))))
   const areas = misses.flatMap((missed, area) => (missed && !missed.some(({ must }) => must) ? [area] : []))
   for (const missed of misses) if (missed?.length === 1) without[missed[0].id]++
-  const way = choices.places[0] && minutes[choices.places[0].station][choices.level]
+  // The shortest way home first. Areas without a direct one come after all others, if you asked for that.
+  const [from] = choices.places, way = wayHome(from, choices.level), far = (area: number) => way[area] ?? 200 + (minutes[from.station][choices.level][area] ?? 999)
   return {
     wishes: list, market: homes, misses, without,
-    list: areas.sort((a, b) => misses[a]!.length - misses[b]!.length || (way ? (way[a] ?? 999) - (way[b] ?? 999) : 0) || homes.price[a]! - homes.price[b]!),
+    list: areas.sort((a, b) => misses[a]!.length - misses[b]!.length || far(a) - far(b) || homes.price[a]! - homes.price[b]!),
     all: areas.filter((area) => !misses[area]!.length).length,
     one: areas.filter((area) => misses[area]!.length === 1).length,
   }

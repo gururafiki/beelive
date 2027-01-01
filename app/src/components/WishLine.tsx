@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { toggleMust, useChoices } from '@/choices'
 import { search, type Wish } from '@/search'
 import { areas, unit, wishName } from '@/words'
-import { iconOf } from '@/wishes'
+import { iconOf, pageOf } from '@/wishes'
 import { Icon } from './ui/icon'
 import { Switch } from './ui/switch'
 import { Text } from './ui/text'
@@ -11,7 +11,7 @@ import { Text } from './ui/text'
 // A wish with what it costs you, and a switch for "must have"
 export function WishLine({ wish, pale = 'bg-white' }: { wish: Wish; pale?: string }) {
   const choices = useChoices(), { without, all } = search(choices), { id, must } = wish, more = without[id], name = wishName(wish, choices)
-  const page = id === 'price' || id === 'sold' ? '/' : id.startsWith('to_') ? '/way' : (`/wish/${id === 'primary_results' ? 'outstanding_primary' : id}` as const)
+  const page = id === 'price' || id === 'sold' ? '/' : id.startsWith('to_') ? '/way' : pageOf(id)
   return (
     <View className="min-h-12 flex-row items-center gap-3">
       <Pressable role="button" onPress={() => router.push(page)} className="min-h-11 flex-1 flex-row items-center gap-3">

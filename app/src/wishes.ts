@@ -81,4 +81,5 @@ const OTHERS: Record<string, [string, LucideIcon]> = { price: ['Price', Pound], 
 
 export const nameOf = (id: string) => DRAWN[id]?.name ?? OTHERS[id]?.[0] ?? (id.startsWith('to_') ? 'Way home' : data.catalogue.metrics[id].name)
 export const iconOf = (id: string) => DRAWN[id]?.icon ?? OTHERS[id]?.[1] ?? (id.startsWith('to_') ? Train : GROUPS[data.catalogue.metrics[id].group!])
+export const pageOf = (id: string) => `/wish/${id === 'primary_results' ? 'outstanding_primary' : id}` as const
 export const tileOf = (id: string): Placed[] => DRAWN[id]?.tile ?? [[`f_${data.catalogue.metrics[id].group}`, 37, 15, 2.2]]

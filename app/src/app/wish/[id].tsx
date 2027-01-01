@@ -1,17 +1,15 @@
 import { useLocalSearchParams } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { setWish, toggleMust, useChoices } from '@/choices'
-import { goBack } from '@/components/Header'
-import { Foot, Screen } from '@/components/parts'
+import { Foot, goBack, Screen } from '@/components/parts'
 import { Switch } from '@/components/ui/switch'
 import { Text } from '@/components/ui/text'
 import { WishOptions } from '@/components/WishOptions'
 import { WishTile } from '@/components/WishTile'
-import { data } from '@/data'
-import { isFact, metric, search } from '@/search'
+import { metric, search } from '@/search'
 import { Drawing } from '@/street/Drawing'
 import { svg } from '@/street/svg'
-import { count, haveAll } from '@/words'
+import { count, explain, haveAll } from '@/words'
 import { DRAWN, nameOf } from '@/wishes'
 
 // Good primary schools have two sides: what the inspectors say, and what the children know at the end.
@@ -23,17 +21,14 @@ export default function Wish() {
   return (
     <Screen foot={<Foot big={count(all)} small={haveAll(all, choices.level)} label="Done" to={back} />}>
       <Text variant="title">{ids.length > 1 ? 'Schools nearby' : nameOf(id)}</Text>
-      {ids.map((id) => {
-        const { group, source, about = isFact(id) ? `Share of all ${group === 'homes' ? 'homes' : 'residents'}` : undefined } = metric(id), { name, date } = data.catalogue.sources[source]
-        return (
-          <View key={id} className="gap-3">
-            {ids.length > 1 && <Text variant="head">{metric(id).name}</Text>}
-            <WishOptions id={id} />
-            {id in choices.wishes && <Must id={id} />}
-            <Text variant="soft">{about?.replace(/\.?$/, '. ')}{name}, {date}.</Text>
-          </View>
-        )
-      })}
+      {ids.map((id) => (
+        <View key={id} className="gap-3">
+          {ids.length > 1 && <Text variant="head">{metric(id).name}</Text>}
+          <WishOptions id={id} />
+          {id in choices.wishes && <Must id={id} />}
+          <Text variant="soft">{explain(id)}</Text>
+        </View>
+      ))}
       {DRAWN[id] && (
         <View className="border-t border-line pt-3">
           <Text variant="head" className="mb-2.5">Goes well with it</Text>

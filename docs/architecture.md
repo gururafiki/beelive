@@ -48,7 +48,8 @@ They follow the order in which people look for a home, and ask the way people as
 1. **Your home:** type, building period, bedrooms, size, price, how prices changed, and how many are sold per year. All of it is about homes like the one described here, so this comes first. Size and price are linked both ways:
    choose 120 m² to see what that costs in each area, or choose £800,000 to see what size it buys. Once a home is
    described, areas with fewer than 4 sales of such homes a year are left out: there is hardly anything to buy.
-2. **Your way home** from any station, or from two if somebody else travels too.
+2. **Your way home** from any station, or from two if somebody else travels too. It can be direct, or with at most one
+   change.
 3. **Around it:** costs, schools, quiet and green, stations and shops, safety, homes, how the area is changing, people,
    origin. Less common filters are in closed sections that name what is inside, so that no filter seems to be missing.
 
@@ -82,6 +83,8 @@ possible" works that way.
 | `src/components/` | Parts of screens: map, cards, tiles, houses that count |
 | `src/street/` | The picture of the street. `rules.ts` decides what stands where, `drawings.json` has all drawings |
 | `src/data.ts`, `src/search.ts` | Loads the numbers, finds and sorts the areas |
+| `src/names.ts` | Finds stations and areas by what you type. An area also by its borough, its postcode or a station nearby |
+| `src/colours.ts` | The steps and colours of the map when it shows a number |
 | `src/wishes.ts`, `src/words.ts` | Names, icons and drawings of the wishes, and everything the app says about a number |
 | `src/brand.ts` | The name and the logo. The name is also in `app.json` and `public/manifest.json` |
 | `public/` | Files that are copied as they are. `data` is a link to `dist/`, so the app always shows the newest build |
@@ -97,6 +100,15 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   in one column next to the map.
 - **New filters** appear by themselves, in their section and with a flag in the street. For a drawing of its own, add the
   filter to `DRAWN` in `wishes.ts` and its place to `LEFT` or `RIGHT` in `rules.ts`.
+- **All numbers of an area** are on its page, in closed sections. A number is green if it is among the best quarter of all
+  wards, and orange among the worst. Facts such as origin have no colour. From there, a number can become a wish or colour the
+  map.
+- **Colours on the map.** Most numbers have five steps with about the same number of areas in each. Shares of homes,
+  minutes and changes have round limits instead. Changes have two colours that meet at zero.
+- **Compare** any two areas or boroughs. You choose each by name or on the map. Both are in the address, so "back" and
+  links work.
+- **Homes for sale** are only in the developer version, and only while `beelive homes` runs. The normal build doesn't even
+  have the code for it.
 - **Your choices** stay on your device. There are no accounts. Only the map is loaded from somewhere else.
 
 ## The pipeline
@@ -126,8 +138,8 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | `wards.json`, `boroughs.json` | One list per metric, or per choice (`outstanding_primary_2` for 2+ schools, `rent_3` for 3 bedrooms), in the same order as `id`. `null` means no data. `centre` is a point inside the area, for its pin on the map. Wards also have their main postcode district, for the links to property portals |
 | `wards.geojson`, `boroughs.geojson` | Outlines for the map |
 | `sold_homes.json` | Homes sold per ward, type, building period, number of rooms, £25k price step and 10 m² size step. From it the app finds the typical price of any mix of homes, what size a budget buys, and how many are sold per year |
-| `stations.json`, `commute/<station>.json` | Minutes between home and one station, per ward and borough |
-| `schools.json` | State schools with results and Ofsted grade, for the map |
+| `stations.json`, `commute/<station>.json` | Minutes between home and one station, per ward and borough: for the fastest way, with at most one change, and direct. `null` means that there is no such way |
+| `schools.json` | State schools with results and Ofsted grade. `near` has the wards around each school, and how many of 100 homes there are close to it |
 
 ## How the trickier numbers work
 
@@ -165,6 +177,9 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 - **Commute.** Measured on the way home, leaving a station between 17:30 and 18:30 on a Tuesday, by train, Tube, DLR,
   tram, bus and on foot. The number is the middle one of all departures in that hour. 18 rural wards have none: for
   most homes there, the station is too far to walk and hardly any bus runs at that time.
+- **Direct, or one change.** Here at least half of the homes need such a way, and the minutes are those of the home in the
+  middle. You walk at most 15 minutes at each end. With 30, as for the fastest way, 642 wards would be direct from Kings
+  Cross instead of 348, many of them only because of a long walk to another station.
 - **Noise.** "Away from traffic noise" comes from the deprivation index: the share of residents with less than 55
   decibels outside from all public roads, railways and airports. For trains and planes alone we look at the noise maps
   ourselves: a home counts as noisy if its loudest outside wall gets that much, the way Defra counts too.
@@ -182,7 +197,8 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 - **Homes for sale in a ward.** Most adverts name a street but no postcode, and many streets run through several wards.
   But GetMovely searches in a circle and says how far each home is from its middle. So the home is on a bit of its street
   that is just as far away, and we look whether that bit is in the ward. If both is possible, both wards show the home as
-  "maybe in the next ward". The page asks `beelive preview` for the list, because a web page can't ask GetMovely itself.
+  "maybe in the next ward". A web page can't ask GetMovely itself, so the app asks `beelive homes`, and the preview its
+  own server. They answer only pages on the same computer.
 - **Schools.** Results are averages over three years, because a single year group is small. Ofsted's old grades, new
   report cards and short inspections become one scale from 1 (poor) to 4 (outstanding).
 
@@ -193,7 +209,7 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | Data | Compared with |
 |---|---|
 | Census | The totals the census itself publishes for five boroughs |
-| Commute | 20 train journeys, 8 published by train companies and route planners and 12 worked out separately from the timetable. From home it must take a walk and a short wait longer |
+| Commute | 20 train journeys, 8 published by train companies and route planners and 12 worked out separately from the timetable. From home it must take a walk and a short wait longer. 13 well-known trips must be direct, or not |
 | Noise | Defra's own count of people with railway noise in and around London. "Quiet" must be rare below Heathrow's flight paths |
 | Floods | The official shares of six boroughs for rivers and the sea. Once, by hand, all 62: within 1 point |
 | Planned homes, growth areas | Places with well-known building sites. Once, by hand, calculated a second time in another way |

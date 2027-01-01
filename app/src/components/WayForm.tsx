@@ -4,12 +4,12 @@ import Plus from 'lucide-react-native/icons/plus'
 import X from 'lucide-react-native/icons/x'
 import { Pressable, View } from 'react-native'
 import { setPlace, useChoices } from '@/choices'
-import { minutes as loaded, station } from '@/data'
+import { station, type Changes as Often } from '@/data'
 import { cn } from '@/lib/utils'
-import { ANY_DISTANCE, search, type Choices } from '@/search'
+import { ANY_DISTANCE, search, wayHome, type Choices } from '@/search'
 import { Drawing } from '@/street/Drawing'
 import { svg } from '@/street/svg'
-import { count } from '@/words'
+import { areas, count } from '@/words'
 import { Bars, Chips } from './parts'
 import { Slider } from './Slider'
 import { Button } from './ui/button'
@@ -26,8 +26,8 @@ export const wayText = (minutes: number) => (minutes && minutes < ANY_DISTANCE ?
 
 // The areas that have everything else you want, and the minutes to them
 export function reachable(choices: Choices) {
-  const [{ station }, ...others] = choices.places, { misses } = search({ ...choices, places: [{ station, minutes: 0 }, ...others] })
-  return misses.map((missed, area) => (missed && !missed.length ? (loaded[station][choices.level][area] ?? ANY_DISTANCE) : null))
+  const [first, ...others] = choices.places, { misses } = search({ ...choices, places: [{ ...first, minutes: 0 }, ...others] }), way = wayHome(first, choices.level)
+  return misses.map((missed, area) => (missed && !missed.length ? (way[area] ?? ANY_DISTANCE) : null))
 }
 
 export function Train() {
@@ -54,6 +54,20 @@ export function Train() {
   )
 }
 
+// How often would you change trains or buses?
+const OFTEN: { key: Often | 'any'; name: string }[] = [{ key: 'any', name: 'Any' }, { key: 'one_change', name: 'At most 1' }, { key: 'direct', name: 'Direct' }]
+export function Changes({ place, pale }: { place: number; pale?: string }) {
+  const choices = useChoices(), { places, level } = choices, { changes = 'any' } = places[place], such = (key: Often | 'any') => ({ changes: key === 'any' ? undefined : key })
+  const fitting = (key: Often | 'any') => areas(search({ ...choices, places: places.map((one, at) => (at === place ? { ...one, ...such(key) } : one)) }).all, level)
+  return (
+    <View className="gap-1.5">
+      <Text variant="head" className={cn(place > 0 && 'text-[15px]')}>Changes on the way</Text>
+      <Chips pale={pale} options={OFTEN.map(({ key, name }) => ({ key, name, more: fitting(key) }))} value={changes} onChange={(key) => setPlace(place, such(key))} />
+      {changes !== 'any' && <Text variant="soft">{changes === 'direct' ? 'One train or bus' : 'Two trains or buses at most'}, and up to 15 minutes on foot at each end, for at least half of the homes.</Text>}
+    </View>
+  )
+}
+
 export const Change = ({ place }: { place: number }) => (
   <Pressable role="button" aria-label={place === 1 ? 'Change the station' : 'Change the second station'} onPress={() => router.push(`/station/${place}`)} className="min-h-11 justify-center"><Text className="font-strong text-[16px] text-brand underline">Change</Text></Pressable>
 )
@@ -74,6 +88,7 @@ export function SecondPlace() {
         <Button variant="mint" size="round" aria-label="Remove the second place" onPress={() => setPlace(1)}><Icon as={X} strokeWidth={2.6} /></Button>
       </View>
       <Chips className="pr-2" pale="bg-white" options={[30, 45, 60, 75, ANY_DISTANCE].map((n) => ({ key: n, name: n === ANY_DISTANCE ? 'Any' : `${n}`, more: n === ANY_DISTANCE ? '' : 'min' }))} value={second.minutes} onChange={(minutes) => setPlace(1, { minutes })} />
+      <View className="mt-2 pr-2"><Changes place={1} pale="bg-white" /></View>
     </View>
   )
 }

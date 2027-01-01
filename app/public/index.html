@@ -13,7 +13,7 @@
       html, body { height: 100%; }
       body { margin: 0; overflow: hidden; overscroll-behavior: none; }
       #root { display: flex; height: 100%; flex: 1; }
-      :focus-visible { outline: 3px solid #1f7a68; outline-offset: 2px; }
+      :focus-visible:not(input), :has(> input:not([type="range"]):focus-visible) { outline: 3px solid #1f7a68; outline-offset: 2px; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
   </head>

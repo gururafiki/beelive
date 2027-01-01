@@ -66,6 +66,17 @@ export type Homes = {
   n: number[]
 }
 
+// A state school, and how many of 100 homes are close to it in the wards around it
+export type School = {
+  urn: string
+  name: string
+  phase: 'primary' | 'secondary'
+  selective: boolean
+  result: number | null
+  ofsted: number | null
+  near: Record<number, number>
+}
+
 export type Data = {
   catalogue: Catalogue
   wards: Areas
@@ -74,8 +85,10 @@ export type Data = {
   stations: Station[]
 }
 
-// The minutes home from each station that somebody travels to
-export const minutes: Record<string, Record<Level, Numbers>> = {}
+// The minutes home from each station that somebody travels to: the fastest way, with at most one change, and without any
+export type Changes = 'one_change' | 'direct'
+type Minutes = Record<Level, Numbers>
+export const minutes: Record<string, Minutes & Record<Changes, Minutes>> = {}
 
 // Everything is loaded before the first screen, so the rest of the app can simply use `data`.
 export let data: Data
@@ -105,6 +118,10 @@ export async function loadShape(level: Level, id: string): Promise<Shape> {
   return features.find(({ properties }: any) => properties.id === id).geometry
 }
 
+// The names of schools are a big file that most people never need.
+export let schools: School[] | undefined
+export const loadSchools = async () => (schools ??= await read('schools.json'))
+
 export const station = (id: string) => data.stations.find((one) => one.id === id)
 
 // An area by its id. The City of London is both a ward and a borough, so the level that you look at comes first.
@@ -112,3 +129,4 @@ export function find(id: string, level: Level) {
   const other = level === 'wards' ? 'boroughs' : 'wards', at = (data[level].id.includes(id) ? level : other) as Level
   return { level: at, area: data[at].id.indexOf(id) }
 }
+export const areaName = (id: string, level: Level) => { const { level: at, area } = find(id, level); return data[at].name[area] }

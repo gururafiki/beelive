@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
 import { data } from '../src/data.ts'
-import { ANY_DISTANCE, market, options, scale, search, type Choices } from '../src/search.ts'
+import { shades } from '../src/colours.ts'
+import { areasNamed, fitting } from '../src/names.ts'
+import { ANY_DISTANCE, column, market, options, rank, scale, search, usualFor, type Choices } from '../src/search.ts'
 import { KINGS_CROSS, NOTHING } from './example.ts'
 import { ready } from './small.ts'
 
@@ -27,6 +29,16 @@ test('a bigger home costs more', () => {
   const small = market({ ...NOTHING, types: ['terraced'] }), big = market({ ...NOTHING, types: ['terraced'], size: 120 })
   assert.ok(big.price[0]! > small.price[0]!)
   assert.equal(big.price[1], null) // all terraced houses in the East are smaller
+})
+
+test('what a home for sale usually costs', () => {
+  const usual = (area: number, advert: Partial<Parameters<typeof usualFor>[2]>) => usualFor('wards', area, { type: 'terraced', m2: null, bedrooms: null, ...advert })
+  const [small, between, big] = [90, 95, 100].map((m2) => usual(0, { m2 })!)
+  assert.ok(small < between && between < big)
+  assert.equal(between, (small + big) / 2)
+  assert.equal(usual(0, { type: 'house', m2: 95 }), between) // the advert doesn't say which kind of house
+  assert.equal(usual(0, { bedrooms: 4 }), small) // without a size: a small home with 4 bedrooms
+  assert.deepEqual([usual(0, { type: 'home', m2: 95 }), usual(0, { type: 'flat', m2: 50 }), usual(0, { m2: 300 })], [null, null, null]) // no type, no flats and no homes as big as that
 })
 
 test('flats and houses have their own price trend', () => {
@@ -63,6 +75,34 @@ test('the way home: too long, unknown, or any distance', () => {
   assert.deepEqual(within(0), within(ANY_DISTANCE))
 })
 
+test('direct, or with at most one change', () => {
+  const by = (changes?: 'one_change' | 'direct', minutes = ANY_DISTANCE, musts = ['way']) => find({ places: [{ station: KINGS_CROSS, minutes, changes }], musts })
+  assert.deepEqual([by().names, by('one_change').names, by('direct').names], [['East', 'South', 'North', 'West'], ['East', 'South', 'North'], ['East', 'North']])
+  assert.deepEqual([by(undefined, 40).names, by('one_change', 40).names, by('direct', 40).names], [['East', 'South', 'North'], ['East', 'South'], ['East']])
+  const nice = by('direct', 40, [])
+  assert.deepEqual([nice.names, nice.all, nice.one], [['East', 'North', 'South', 'West'], 1, 3]) // the direct ones first, even if they take too long
+  const both = find({ places: [{ station: KINGS_CROSS, minutes: 30 }, { station: KINGS_CROSS, minutes: 0, changes: 'direct' }] })
+  assert.deepEqual(both.names, ['East'])
+})
+
+test('names are found the way people type them', () => {
+  const fits = (text: string, name: string) => fitting(text)(name)
+  for (const text of ["King's Cross", 'kings c', 'CROSS', ' kings  cross ']) assert.ok(fits(text, 'Kings Cross') && fits(text, "King's Cross"), text)
+  for (const text of ['harrow on the hill', 'harrow-on', 'hill']) assert.ok(fits(text, 'Harrow-on-the-Hill'), text)
+  assert.ok(fits('elephant and castle', 'Elephant & Castle') && fits('elephant & c', 'Elephant and Castle') && fits('st johns', "St. John's Wood"))
+  assert.ok(!fits('ings', 'Kings Cross') && !fits('kings road', 'Kings Cross'))
+})
+
+test('an area is found by its name, its borough, its postcode and a station nearby', () => {
+  data.wards.district = ['N1', 'N1', 'S2', 'S20']
+  const found = (text: string) => areasNamed(text).map(({ id }) => id)
+  assert.deepEqual(found('north'), ['North'])
+  assert.deepEqual(found('dale'), ['Dale', 'South', 'West', 'North', 'East']) // the borough, its areas, and then those around the station with this name
+  assert.deepEqual([found('n1'), found('s2')], [['North', 'East'], ['South', 'West']])
+  assert.deepEqual(areasNamed('kings cross').map(({ id, more }) => `${id}: ${more}`), ["West: Dale, near King's Cross", "South: Dale, near King's Cross", "East: Hill, near King's Cross"])
+  assert.deepEqual(found('nowhere'), [])
+})
+
 test('average means the ward in the middle', () => {
   assert.deepEqual(options('crime').map(({ key, high }) => [key, high]), [['below', 70], ['lowest', 50]])
 })
@@ -82,4 +122,34 @@ test('a few extreme wards don’t stretch the slider, but for a plain fact all o
 
 test('whole boroughs', () => {
   assert.deepEqual(find({ level: 'boroughs', types: ['terraced'] }).names, ['Hill'])
+})
+
+test('a number has the list for your bedrooms, years and schools', () => {
+  const list = (id: string, choices: Partial<Choices> = {}) => column(id, { ...NOTHING, ...choices })
+  assert.deepEqual([list('quiet'), list('outstanding_primary'), list('outstanding_primary', { wishes: { outstanding_primary: '2' } })], ['quiet', 'outstanding_primary_1', 'outstanding_primary_2'])
+  assert.deepEqual([list('rent'), list('rent', { bedrooms: 3 }), list('rent', { bedrooms: 5 })], ['rent_2', 'rent_3', 'rent_3']) // rents are only known for up to 3
+  assert.deepEqual([list('price_change_flat'), list('price_change_flat', { years: 10 }), list('change')], ['price_change_flat_5', 'price_change_flat_10', 'change'])
+})
+
+test('the best and the worst quarter stand out, but never for facts', () => {
+  const ranks = (id: string, ...numbers: (number | null)[]) => numbers.map((number) => rank(id, id, number))
+  assert.deepEqual(ranks('crime', 20, 50, 90, 100, null), ['best', undefined, undefined, 'worst', undefined]) // the wards have 30 to 90
+  assert.deepEqual(ranks('quiet', 20, 60, 90, 100), ['worst', undefined, undefined, 'best'])
+  assert.deepEqual(ranks('degree', 0, 100), [undefined, undefined])
+})
+
+test('the map shows a number in steps', () => {
+  const price = shades('price', { ...NOTHING, types: ['terraced'] }), quiet = shades('quiet', NOTHING), trend = shades('price_change_flat', NOTHING), way = shades(`to_${KINGS_CROSS}`, NOTHING)
+  assert.deepEqual([price.areas[2], price.unknown, quiet.unknown], ['#B3B3B3', true, false]) // grey: no terraced houses are sold there
+  assert.deepEqual([quiet.limits, quiet.areas.map((colour) => quiet.colours.indexOf(colour))], [[20, 40, 60, 80], [4, 2, 4, 3]])
+  assert.deepEqual([trend.limits, trend.colours.indexOf(trend.areas[0])], [[-10, -2, 2, 10], 1]) // flats lost 4% in 5 years
+  assert.deepEqual(way.areas.map((colour) => way.colours.indexOf(colour)), [1, 0, 1, -1])
+  for (const { limits, colours } of [price, quiet, trend, way]) assert.equal(colours.length, limits.length + 1)
+})
+
+test('if most areas have nothing, the map needs fewer steps', () => {
+  const { limits, colours, areas } = shades('outstanding_primary', { ...NOTHING, wishes: { outstanding_primary: '2' } })
+  assert.deepEqual([limits.length, colours.length, new Set(areas).size], [4, 5, 3])
+  const few = shades('degree', { ...NOTHING, level: 'boroughs' })
+  assert.deepEqual([few.limits, few.areas.map((colour) => few.colours.indexOf(colour))], [[45], [0, 1]])
 })

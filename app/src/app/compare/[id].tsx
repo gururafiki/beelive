@@ -1,17 +1,16 @@
-// Two areas next to each other, and what the dearer one gives you for its price
-import { router, useLocalSearchParams } from 'expo-router'
-import Left from 'lucide-react-native/icons/chevron-left'
+// Two areas or boroughs next to each other, and what the dearer one gives you for its price
+import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useChoices } from '@/choices'
-import { goBack } from '@/components/Header'
 import { TinyHouses } from '@/components/Houses'
+import { COLUMN, PageTitle, type Pair } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { data, find } from '@/data'
 import { cn } from '@/lib/utils'
-import { metric, search } from '@/search'
+import { metric, search, type Choices, type Result } from '@/search'
 import { Drawing } from '@/street/Drawing'
 import { ofArea } from '@/street/pictures'
 import { still } from '@/street/svg'
@@ -22,33 +21,40 @@ const FACTS = ['crime', 'tube', 'park', 'quiet', 'primary_results'] // these als
 const NAMES: Record<string, string> = { crime: 'Crimes per 1,000', primary_results: 'Results at age 11', change: 'Price trend', gardens: 'Gardens', clean_air: 'Clean air' } // a name that fits any number
 const SAME: Record<string, number> = { pounds: 7500, minutes: 1 } // a smaller difference doesn't matter. For all other numbers it is 2
 
-export default function Compare() {
-  const { id, with: other } = useLocalSearchParams<{ id: string; with?: string }>(), own = useChoices(), { level, area } = find(id, own.level), choices = { ...own, level }, result = search(choices)
-  const { top, bottom } = useSafeAreaInsets(), width = (Math.min(420, useWindowDimensions().width) - 52) / 2, { name, borough, id: ids } = data[level]
-  const others = result.list.filter((one) => one !== area).slice(0, 12), rival = other && ids.includes(other) && other !== id ? ids.indexOf(other) : others[0], next = others[(others.indexOf(rival) + 1) % others.length]
-  if (rival == null) return <View className="flex-1 gap-3 bg-white px-5" style={{ paddingTop: top + 20 }}><Text variant="title">Only one street</Text><Text variant="body">No other area has your must-haves. Loosen one of them to compare.</Text><Button onPress={() => router.push('/list')}><Text>Your wishes</Text></Button></View>
+// One of the two. A ward has the numbers of all wards behind it, and a borough those of all boroughs.
+type Side = { id: string; name: string; where: string; choices: Choices; result: Result; area: number }
+function side(id: string, own: Choices): Side {
+  const { level, area } = find(id, own.level), choices = { ...own, level }, { name, borough } = data[level]
+  return { id, name: name[area], where: level === 'wards' ? borough[area] : 'The whole borough', choices, result: search(choices), area }
+}
 
-  const wishes = withPrice(result.wishes), two = [area, rival], all = two.map((one) => marks(choices, result, one, wishes))
-  const lines = two.map((one, side) => [...all[side], ...marks(choices, result, one, FACTS.filter((id) => !wishes.some((wish) => wish.id === id)).slice(0, Math.max(0, 9 - wishes.length)).map(fact))])
+export default function Compare() {
+  const { id, with: other } = useLocalSearchParams<{ id: string; with?: string }>(), own = useChoices(), { top, bottom } = useSafeAreaInsets(), width = (Math.min(COLUMN, useWindowDimensions().width) - 52) / 2
+  const first = side(id, own), best = first.result.list.find((area) => area !== first.area), change = (pair: Pair) => ({ pathname: '/choose' as const, params: pair })
+  // Until you choose the second one, it is the best match of all others. If nothing else fits, you have to choose.
+  if (!other) return <Redirect href={best == null ? change({ id }) : { pathname: '/compare/[id]', params: { id, with: data[first.choices.level].id[best] } }} />
+
+  const sides = [first, side(other, own)], asked = first.result.wishes.length, wishes = withPrice(first.result.wishes), facts = FACTS.filter((id) => !wishes.some((wish) => wish.id === id)).slice(0, Math.max(0, 9 - wishes.length)).map(fact)
+  const [all, more] = [wishes, facts].map((list) => sides.map(({ choices, result, area }) => marks(choices, result, area, list))), lines = all.map((marks, at) => [...marks, ...more[at]])
+  const mine = all.map((marks) => marks.slice(marks.length - asked)) // without the price, if you gave no limit
   return (
     <View className="flex-1 bg-white">
-      <View className="flex-row items-center justify-between px-5 pb-2" style={{ paddingTop: top + 10 }}>
-        <View className="flex-row items-center gap-3">
-          <Button variant="mint" size="round" aria-label="Back" onPress={() => goBack(`/area/${id}`)}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>
-          <Text variant="title" className="text-[27px]">Which street?</Text>
-        </View>
-        {others.length > 1 && <Pressable role="button" onPress={() => router.setParams({ with: ids[next] })} className="min-h-11 justify-center"><Text className="font-strong text-[16px] text-brand underline">Another one</Text></Pressable>}
-      </View>
+      <View className="px-5 pb-2" style={{ paddingTop: top + 10 }}><PageTitle back={`/area/${id}`}>{sides.every(({ choices }) => choices.level === 'boroughs') ? 'Which borough?' : 'Which street?'}</PageTitle></View>
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-4" showsVerticalScrollIndicator={false}>
         <View className="mb-2.5 flex-row gap-3">
-          {two.map((one, side) => (
-            <Pressable key={side} role="link" aria-label={`Open ${name[one]}`} onPress={() => router.push(`/area/${ids[one]}`)} style={{ width }}>
-              <View className="overflow-hidden rounded-[18px] bg-gradient-to-b from-[#8FD0E6] to-[#DDF1F2]"><Drawing xml={still(ofArea(choices, result, one, { note: '' }), { width, height: 110, ground: 88, tall: 66, least: 0.34, most: 0.8 })} width={width} height={110} /></View>
-              <Text numberOfLines={1} className="mt-1.5 font-heading text-[18px] leading-[1.2]">{name[one]}</Text>
-              {level === 'wards' && <Text variant="soft" numberOfLines={1}>{borough[one]}</Text>}
-              <Text className="mb-1 font-strong text-[14px] leading-[1.25]">{all[side].filter(({ good }) => good).length} of {all[side].length} wishes</Text>
-              <TinyHouses marks={all[side]} width={width} most={22} />
-            </Pressable>
+          {sides.map(({ id: one, name, where, choices, result, area }, at) => (
+            <View key={at} style={{ width }}>
+              <Pressable role="link" aria-label={`Open ${name}`} onPress={() => router.push(`/area/${one}`)}>
+                <View className="overflow-hidden rounded-[18px] bg-gradient-to-b from-[#8FD0E6] to-[#DDF1F2]"><Drawing xml={still(ofArea(choices, result, area, { note: '' }), { width, height: 110, ground: 88, tall: 66, least: 0.34, most: 0.8 })} width={width} height={110} /></View>
+                <Text numberOfLines={1} className="mt-1.5 font-heading text-[18px] leading-[1.2]">{name}</Text>
+                <Text variant="soft" numberOfLines={1}>{where}</Text>
+                {asked > 0 && <Text className="mb-1 font-strong text-[14px] leading-[1.25]">{mine[at].filter(({ good }) => good).length} of {asked} wish{asked === 1 ? '' : 'es'}</Text>}
+                <TinyHouses marks={mine[at]} width={width} most={22} />
+              </Pressable>
+              <Pressable role="button" aria-label={`Change ${name}`} onPress={() => router.push(change(at ? { id } : { with: other }))} className="absolute right-0 top-0 h-11 justify-center px-1.5">
+                <View className="rounded-full bg-white px-3 py-1"><Text className="font-strong text-[14px] leading-[1.25] text-brand">Change</Text></View>
+              </Pressable>
+            </View>
           ))}
         </View>
         {lines[0].map((left, at) => {
@@ -62,7 +68,7 @@ export default function Compare() {
           )
         })}
       </ScrollView>
-      <Question two={two} lines={lines} names={name} ids={ids} bottom={bottom} />
+      <Question sides={sides} lines={lines} bottom={bottom} />
     </View>
   )
 }
@@ -78,8 +84,8 @@ const Value = ({ mark: { id, number, value, good }, best }: { mark: Mark; best: 
   <View className={cn('w-[88px] items-center rounded-xl border-[1.5px] border-transparent py-[5px]', best && 'bg-[#cde7dc]', !good && 'border-dashed border-[#c9822b]')}><Text numberOfLines={1} className={cn('leading-[1.2]', best && 'font-strong', !good && 'text-warn')}>{id === 'price' && number && number < 1e6 ? pounds(number) : value}</Text></View>
 )
 
-function Question({ two, lines, names, ids, bottom }: { two: number[]; lines: Mark[][]; names: string[]; ids: string[]; bottom: number }) {
-  const [a, b] = lines.map(([price]) => price.number ?? 0), dear = a >= b ? 0 : 1, gap = Math.abs(a - b), same = gap <= SAME.pounds || !a || !b, [more, less] = [lines[dear], lines[1 - dear]]
+function Question({ sides, lines, bottom }: { sides: Side[]; lines: Mark[][]; bottom: number }) {
+  const [a, b] = lines.map(([price]) => price.number ?? 0), dear = a >= b ? 0 : 1, gap = Math.abs(a - b), known = a && b, same = gap <= SAME.pounds || !known, [more, less] = [lines[dear], lines[1 - dear]]
   // First the shorter way, then the wishes that only the dearer one has, and then where it is clearly better
   const pairs = more.map((one, at) => ({ one, other: less[at], ahead: better(one, less[at]) < 0 })), gain = (list: typeof pairs) => list.flatMap(({ one }) => DRAWN[one.id]?.gain ?? [])
   const gains = [...new Set([
@@ -87,15 +93,15 @@ function Question({ two, lines, names, ids, bottom }: { two: number[]; lines: Ma
     ...gain(pairs.filter(({ one, other }) => one.good && !other.good)),
     ...gain(pairs.filter(({ one, other, ahead }) => ahead && FACTS.includes(one.id) && Math.abs(one.number! - other.number!) >= 6)),
   ])]
-  const open = (side: number) => router.push(`/area/${ids[two[side]]}`)
+  const open = (side: number) => router.push(`/area/${sides[side].id}`)
   return (
     <View className="bg-white px-5 pt-3 shadow-[0_-8px_24px_#1e2f3314]" style={{ paddingBottom: Math.max(bottom, 14) }}>
       <Text variant="big" className="text-[19px]">
-        {same ? 'They cost about the same. Which street feels like yours?' : gains.length ? `Would you pay £${count(gap)} more for ${gains.slice(0, 2).join(' and ')}?` : `${names[two[1 - dear]]} costs ${pounds(gap)} less and gives up little.`}
+        {same ? `${known ? 'They cost about the same. ' : ''}Which one feels like yours?` : gains.length ? `Would you pay £${count(gap)} more for ${gains.slice(0, 2).join(' and ')}?` : `${sides[1 - dear].name} costs ${pounds(gap)} less and gives up little.`}
       </Text>
       <View className="mt-3 flex-row gap-2.5">
-        <Button variant="outline" className="flex-1 px-2" onPress={() => open(same ? 0 : 1 - dear)}><Text numberOfLines={1}>{same ? names[two[0]] : 'No, save it'}</Text></Button>
-        <Button className="flex-1 px-2" onPress={() => open(same ? 1 : dear)}><Text numberOfLines={1}>{same ? names[two[1]] : 'Yes'}</Text></Button>
+        <Button variant="outline" className="flex-1 px-2" onPress={() => open(same ? 0 : 1 - dear)}><Text numberOfLines={1}>{same ? sides[0].name : 'No, save it'}</Text></Button>
+        <Button className="flex-1 px-2" onPress={() => open(same ? 1 : dear)}><Text numberOfLines={1}>{same ? sides[1].name : 'Yes'}</Text></Button>
       </View>
     </View>
   )

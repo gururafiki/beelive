@@ -21,13 +21,16 @@ const FILES: Record<string, object> = {
   'metrics.json': {
     groups: {}, licences: {}, sources: {},
     search: { bedrooms: { ...text, rooms: { 2: 3, 3: 4, 4: 6, 5: 8 } }, price: { ...text, unit: 'pounds', good: 'low' }, change: { ...text, unit: 'change', good: 'high' }, sold: { ...text, unit: 'per_year' }, minutes: { ...text, unit: 'minutes', good: 'low' } },
-    metrics: { quiet: { ...text, good: 'high' }, crime: { ...text, unit: 'per_1000', good: 'low' }, outstanding_primary: { ...text, at_least: [1, 2] }, degree: { ...text, unit: 'percent' } },
+    metrics: { quiet: { ...text, good: 'high' }, crime: { ...text, unit: 'per_1000', good: 'low' }, outstanding_primary: { ...text, at_least: [1, 2] }, degree: { ...text, unit: 'percent' },
+      rent: { ...text, unit: 'pounds_per_month', bedrooms: [1, 2, 3] }, price_change_flat: { ...text, unit: 'change', good: 'high', years: [1, 2, 3, 5, 10] } },
   },
   'wards.json': areas(['North', 'East', 'South', 'West'], ['Hill', 'Hill', 'Dale', 'Dale'], { quiet: [80, 40, 90, 60], crime: [50, 90, 30, 70], degree: [20, 30, 45, null], outstanding_primary_1: [100, 60, 0, 70], outstanding_primary_2: [20, 55, 0, 10] }),
   'boroughs.json': areas(['Hill', 'Dale'], ['Hill', 'Dale'], { quiet: [60, 75], crime: [70, 50], degree: [25, 45], outstanding_primary_1: [80, 35], outstanding_primary_2: [40, 5] }),
   'sold_homes.json': HOMES,
-  'stations.json': [{ id: KINGS_CROSS, name: 'Kings Cross', lat: 51.53, lon: -0.12 }],
-  [`commute/${KINGS_CROSS}.json`]: { wards: [40, 20, 30, null], boroughs: [25, 30] },
+  'stations.json': [{ id: KINGS_CROSS, name: "King's Cross", lat: 51.5, lon: 0.03 }, { id: 'far', name: 'Harrow-on-the-Hill & Dale', lat: 52, lon: 0 }],
+  [`commute/${KINGS_CROSS}.json`]: {
+    wards: [40, 20, 30, null], boroughs: [25, 30], one_change: { wards: [45, 20, 35, null], boroughs: [25, 35] }, direct: { wards: [55, 25, null, null], boroughs: [40, null] },
+  },
 }
 
 export async function ready() {

@@ -5,8 +5,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useChoices } from '@/choices'
-import { goBack } from '@/components/Header'
-import { Bars } from '@/components/parts'
+import { Bars, goBack } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -18,6 +17,9 @@ import { Drawing } from '@/street/Drawing'
 import { drawings, homeIn } from '@/street/svg'
 import { pounds, short, soldHere, years } from '@/words'
 import { iconOf } from '@/wishes'
+
+// The list of homes is only for your own computer, so the public website doesn't even have the code for it.
+const ForSale = __DEV__ && (require('@/components/ForSale') as typeof import('@/components/ForSale')).ForSale
 
 const AGO = [10, 5, 3, 2, 1, 0], SIZES = ['under 70', '70–89', '90–109', '110–129', '130–149', '150+'], CLOSE = 75_000
 
@@ -51,6 +53,7 @@ export default function Prices() {
           </View>}
         </View>}
         <View className="flex-row items-center gap-2.5"><Icon as={iconOf('sold')} className="size-[21px]" /><Text className="shrink text-[15.5px]">{soldHere(sold[area])}</Text></View>
+        {ForSale && level === 'wards' && <View className="border-t border-line pt-3"><ForSale area={area} choices={choices} /></View>}
       </ScrollView>
       <View className="bg-white px-5 pt-3 shadow-[0_-8px_24px_#1e2f3314]" style={{ paddingBottom: Math.max(bottom, 14) }}>
         <Text variant="head">See homes for sale now</Text>

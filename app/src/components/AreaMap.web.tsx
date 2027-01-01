@@ -24,7 +24,7 @@ type Props = {
   space: { top: number; bottom: number; left: number; right: number } // covered by buttons and cards
   from: string // the station where the way home starts
   pins?: Pin[]
-  picked?: number // the area with a line around it
+  picked?: number[] // the areas with a line around them
   still?: boolean // only a picture, nothing to move or tap
   buttons?: ViewStyle // where the two zoom buttons are
   onPick?: (area: number) => void
@@ -33,7 +33,7 @@ type Props = {
 const LEVELS: Level[] = ['wards', 'boroughs']
 setWorkerUrl('/maplibre-gl-worker.mjs')
 
-export function AreaMap({ level, colours, fit, space, from, pins = [], picked, still, buttons, onPick }: Props) {
+export function AreaMap({ level, colours, fit, space, from, pins = [], picked = [], still, buttons, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null), pick = useRef(onPick), [map, setMap] = useState<MapLibre>(), [, setZoom] = useState(0)
   useEffect(() => { pick.current = onPick })
 
@@ -63,7 +63,7 @@ export function AreaMap({ level, colours, fit, space, from, pins = [], picked, s
     for (const one of LEVELS) for (const part of ['', '-line', '-picked']) map?.setLayoutProperty(one + part, 'visibility', one === level ? 'visible' : 'none')
     colours.forEach((colour, area) => map?.setFeatureState({ source: level, id: data[level].id[area] }, { colour }))
   }, [map, level, colours])
-  useEffect(() => { map?.setFilter(`${level}-picked`, ['==', ['get', 'id'], data[level].id[picked ?? -1] ?? '']) }, [map, level, picked])
+  useEffect(() => { map?.setFilter(`${level}-picked`, ['in', ['get', 'id'], ['literal', picked.map((area) => data[level].id[area])]]) }, [map, level, `${picked}`])
   useEffect(() => {
     if (map && fit.length) map.fitBounds(fit.reduce((bounds, point) => bounds.extend(point), new LngLatBounds(fit[0], fit[0])), { padding: space, maxZoom: 12, duration: 800 })
   }, [map, JSON.stringify(fit)])
@@ -77,7 +77,7 @@ export function AreaMap({ level, colours, fit, space, from, pins = [], picked, s
     return free
   }
   if (map) isFree(start.name, [start.lon, start.lat], 24, 24, true)
-  const shown = map ? pins.filter(({ area }) => isFree(data[level].name[area], data[level].centre[area], 62, 0, area === picked)) : []
+  const shown = map ? pins.filter(({ area }) => isFree(data[level].name[area], data[level].centre[area], 62, 0, picked.includes(area))) : []
   return (
     <View className="absolute inset-0 bg-[#F6F3EA]">
       <div ref={box} role="region" aria-label="Map" style={{ position: 'absolute', inset: 0 }} />
@@ -88,11 +88,11 @@ export function AreaMap({ level, colours, fit, space, from, pins = [], picked, s
         </View>
       </Spot>}
       {map && shown.map(({ area, home }) => (
-        <Spot key={data[level].id[area]} map={map} at={data[level].centre[area]} anchor="bottom" front={area === picked}>
-          <Pressable role="button" aria-label={data[level].name[area]} aria-pressed={area === picked} onPress={() => onPick?.(area)} className="items-center">
-            <View className={cn('items-center justify-end overflow-hidden rounded-full border-[2.5px] border-white bg-[#BFE3EC] shadow-md', area === picked ? 'size-[54px] border-brand' : 'size-11')}>
+        <Spot key={data[level].id[area]} map={map} at={data[level].centre[area]} anchor="bottom" front={picked.includes(area)}>
+          <Pressable role="button" aria-label={data[level].name[area]} aria-pressed={picked.includes(area)} onPress={() => onPick?.(area)} className="items-center">
+            <View className={cn('items-center justify-end overflow-hidden rounded-full border-[2.5px] border-white bg-[#BFE3EC] shadow-md', picked.includes(area) ? 'size-[54px] border-brand' : 'size-11')}>
               <View className="absolute inset-x-0 bottom-0 h-1/4 bg-[#E9DFCF]" />
-              <View className="mb-1"><Drawing xml={homeIn(home, 44, area === picked ? 38 : 30, true)} width={44} height={area === picked ? 38 : 30} /></View>
+              <View className="mb-1"><Drawing xml={homeIn(home, 44, picked.includes(area) ? 38 : 30, true)} width={44} height={picked.includes(area) ? 38 : 30} /></View>
             </View>
             <Name>{data[level].name[area]}</Name>
           </Pressable>

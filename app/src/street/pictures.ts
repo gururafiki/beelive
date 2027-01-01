@@ -14,7 +14,7 @@ const covers = ({ low = -Infinity, high = Infinity }: Wish) => (option: Option) 
 
 // Without a limit, the price and the way home get no star.
 const stars = ({ musts, price, places }: Choices) =>
-  musts.filter((id) => (id === 'price' ? price : id !== 'way' || places.some(({ minutes }) => minutes && minutes < ANY_DISTANCE)))
+  musts.filter((id) => (id === 'price' ? price : id !== 'way' || places.some(({ minutes, changes }) => changes || (minutes && minutes < ANY_DISTANCE))))
 
 export const mine = (choices: Choices, more: Partial<Picture> = {}): Picture => ({
   home: `${choices.types.at(-1) ?? 'terraced'}_${choices.ages.at(-1) ?? 'victorian'}`,

@@ -1,10 +1,12 @@
 // Small parts that several screens share
-import { router, type Href } from 'expo-router'
-import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import { router, useRoute, type Href } from 'expo-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Check from 'lucide-react-native/icons/check'
+import Left from 'lucide-react-native/icons/chevron-left'
 import Right from 'lucide-react-native/icons/chevron-right'
+import Search from 'lucide-react-native/icons/search'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
 import { Icon } from './ui/icon'
@@ -14,11 +16,41 @@ import { Text } from './ui/text'
 export const COLUMN = 420
 export const useWide = () => useWindowDimensions().width >= 1024
 
+export const goBack = (otherwise: Href) => (router.canGoBack() ? router.back() : router.replace(otherwise))
+
+// The two areas that you compare. While you choose one of them, only the other one is there.
+export type Pair = { id?: string; with?: string }
+export const compare = (pair: Pair, chosen: string) => { if (chosen !== (pair.id ?? pair.with)) router.dismissTo({ pathname: '/compare/[id]', params: { id: pair.id ?? chosen, with: pair.with ?? chosen } }) }
+
+// The first line of a page without a picture
+export const PageTitle = ({ back, children }: { back: Href; children: string }) => (
+  <View className="flex-row items-center gap-3">
+    <Button variant="mint" size="round" aria-label="Back" onPress={() => goBack(back)}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>
+    <Text variant="title" className="shrink text-[25px]">{children}</Text>
+  </View>
+)
+
+export const SearchField = ({ label, placeholder, value, onChange, autoFocus }: { label: string; placeholder: string; value: string; onChange: (text: string) => void; autoFocus?: boolean }) => (
+  <View className="mb-2 mt-4 h-[52px] flex-row items-center gap-2.5 rounded-2xl bg-mint px-4">
+    <Icon as={Search} />
+    <TextInput autoFocus={autoFocus} value={value} onChangeText={onChange} placeholder={placeholder} aria-label={label} autoCorrect={false} className="h-full min-w-0 flex-1 font-body text-[17px] text-ink outline-none" placeholderTextColor="#54666a" />
+  </View>
+)
+
+// When you come back to a page, it is where you left it, and its sections are still open.
+const left: Record<string, number> = {}, opened = new Set<string>()
+export function useOpen(name: string) {
+  const [open, setOpen] = useState(opened.has(name))
+  return [open, () => { setOpen(!open); if (open) opened.delete(name); else opened.add(name) }] as const
+}
+
 // The white sheet below the picture, and the line at its end that always says how many areas there are
 export function Screen({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
+  const sheet = useRef<ScrollViewInstance>(null), { key } = useRoute()
+  useEffect(() => sheet.current?.scrollTo({ y: left[key] ?? 0, animated: false }), [key])
   return (
     <View className="-mt-6 flex-1 overflow-hidden rounded-t-[26px] bg-white">
-      <ScrollView className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      <ScrollView ref={sheet} onScroll={({ nativeEvent }) => { left[key] = nativeEvent.contentOffset.y }} scrollEventThrottle={100} className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       {foot}
     </View>
   )
@@ -72,15 +104,15 @@ export function Tile({ name, on, tick, height = 72, sky = '#BFE3EC', centred, on
   )
 }
 
-// A line that opens. Closed, it still says what is inside or what you chose.
-export function Fold({ name, value, about, children }: { name: string; value?: string; about?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+// A line that opens. Closed, it still says what is inside or what you chose. A number inside a section has a rank.
+export function Fold({ name, value, about, rank, children }: { name: string; value?: string; about?: string; rank?: 'best' | 'worst' | 'none'; children: ReactNode }) {
+  const [open, toggle] = useOpen(name)
   return (
     <View className="border-t border-line">
-      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} className="min-h-[46px] flex-row items-center justify-between gap-3 py-2">
-        <View className="shrink"><Text variant="head">{name}</Text>{!!about && <Text variant="soft">{about}</Text>}</View>
+      <Pressable role="button" aria-expanded={open} onPress={toggle} className="min-h-[46px] flex-row items-center justify-between gap-3 py-2">
+        <View className="shrink"><Text variant={rank ? undefined : 'head'} className={cn(rank && 'text-[16px] leading-[1.2]')}>{name}</Text>{!!about && <Text variant="soft">{about}</Text>}</View>
         <View className="flex-row items-center gap-1.5">
-          {!!value && <Text className="text-[15.5px] text-soft">{value}</Text>}
+          {!!value && <Text className={cn('text-[15.5px] text-soft', rank && '-mr-0.5 rounded-lg px-1.5 py-0.5 font-strong text-ink', rank === 'best' && 'bg-mint text-brand', rank === 'worst' && 'bg-warn-pale text-warn')}>{value}</Text>}
           <Icon as={Right} strokeWidth={2.4} className={cn('size-[18px] text-soft transition-transform', open && 'rotate-90')} />
         </View>
       </Pressable>

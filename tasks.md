@@ -35,19 +35,18 @@
 - [x] Map of wards and boroughs with cards, a page for each area, prices with links to property portals, comparison
 - [x] Layout for phones and computers, evening light after sunset, flags when an area has it all
 - [x] Tests: the rules behind search and picture, and a walk through the app in the browser
+- [x] Area page: all numbers in closed sections with their sources, the number of residents, and the schools nearby with
+  results and Ofsted grade
+- [x] Price change for every type of home, in the section "Prices and costs" of the area page
+- [x] Homes for sale in the app, on your own computer, compared with the usual price for their size
+- [x] Map coloured by any number, such as price or crime, with a legend
+- [x] Way home without changes: "direct" or "at most 1 change" next to the minutes
+- [x] Compare any two areas or boroughs. You choose both by name, borough, postcode or station, or on the map
 
 **Next, in this order**
 
-- [ ] Area page: all numbers in closed sections with their sources, the number of residents, and the schools nearby with
-  results and Ofsted grade
-- [ ] Price change for every type of home on the area page. So far only for homes like yours
-- [ ] Homes for sale in the app, on your own computer. So far the list is only in the preview
-- [ ] Map coloured by any number, such as price or crime, with a legend
-- [ ] Way home without changes: choose "direct" or "at most 1 change" next to the minutes. No new data needed: the route
-  planner can limit the rides (`max_public_transport_rides`), and runs once more, about 25 minutes, for each choice
-- [ ] Compare the areas or boroughs you want: choose both by name or on the map. So far "Another one" only steps through
-  the 12 best results
-- [ ] Website online: Docker image, DNS line, own stack on the VM
+- [ ] Website online: Docker image, DNS line, own stack on the VM. Browsers must check the data files for a newer version
+  every time, because app and data belong together
 - [ ] Monthly refresh on GitHub Actions
 - [ ] Android: the map for phones, and a file to install, built on GitHub
 - [ ] iPhone
@@ -60,6 +59,7 @@
 - [ ] All results as a list, with the number behind each missed wish
 - [ ] On a computer: point at the map to see the name of an area and what it misses
 - [ ] A search as a link, to send your street to somebody, and "Try an example"
+- [ ] Find an area by its name on the map and open its page. So far you can only search for one to compare it
 - [ ] A minimum price
 - [ ] Two people, one street
 - [ ] Think again about name and logo

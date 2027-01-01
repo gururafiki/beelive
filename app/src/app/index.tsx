@@ -7,7 +7,7 @@ import { Foot, Screen, useWide } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
-import { SecondPlace, Train, wayText } from '@/components/WayForm'
+import { Changes, SecondPlace, Train, wayText } from '@/components/WayForm'
 import { WishLine } from '@/components/WishLine'
 import { station } from '@/data'
 import { search } from '@/search'
@@ -47,6 +47,7 @@ function Everything() {
           <Text testID="way" variant="big">{wayText(first.minutes)}</Text>
         </View>
         <Train />
+        <Changes place={0} />
         <SecondPlace />
       </View>
       <View className="border-t border-line pt-3">

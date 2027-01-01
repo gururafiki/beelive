@@ -13,6 +13,11 @@ export async function open(page: Page, path: string, choices: object = EXAMPLE) 
   return problems
 }
 
+// Made-up adverts, as "uv run beelive homes" would find them. No test asks GetMovely.
+const advert = (n: number, more: object) => ({ price: 600000, bedrooms: 3, type: 'house', words: 'house', m2: 90, address: `Example Road ${n}`, listed: '2026-12-01', url: `https://example.org/${n}`, sure: true, ...more })
+export const forSale = (page: Page, homes: object[] = [1, 2, 3, 4, 5, 6].map((n) => advert(n, n === 1 ? { price: 1000 } : n === 2 ? { m2: null, price: null, listed: null, sure: false } : {}))) =>
+  page.route('http://localhost:8000/homes?*', (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { homes, lost: 1, complete: true, url: 'https://example.org', credits: [] } }))
+
 // The first number in a text, such as 1194 in "1,194 areas"
 export const number = async (page: Page, id: string) => Number((await page.getByTestId(id).innerText()).replace(/,/g, '').match(/\d+/)?.[0] ?? 0)
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
