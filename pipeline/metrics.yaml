@@ -31,6 +31,22 @@ groups:
   people: {name: People, about: "Income, affluence, families, degrees, proud residents", more: "age groups, jobs, living alone"}
   origin: {name: Origin and religion, about: "Countries of birth, ethnic groups, religions"}
 
+# Numbers that together make a whole. The app shows each of these topics as one picture, or as a pie chart.
+# `parts` gives every number a short name. In an `ordered` topic, they have a natural order, like ages.
+wholes:
+  types: {group: homes, name: Types of homes, parts: {detached: Detached, semi_detached: Semi, terraced: Terraced, flats: Flats, mobile_homes: Mobile}}
+  periods: {group: homes, name: When they were built, ordered: true, parts: {built_before_1900: Victorian or older, built_1900_1918: Edwardian, built_1919_1939: 1920s and 30s, built_1945_1982: 1950s to 70s, built_1983_1999: 1980s and 90s, built_since_2000: Newer}}
+  tenure: {group: homes, name: Who owns them, parts: {owned: Owned, private_rent: Rented privately, social_rent: Social housing, other_tenure: Other}}
+  bedrooms: {group: homes, name: Bedrooms, ordered: true, parts: {bedrooms_1: One, bedrooms_2: Two, bedrooms_3: Three, min_4_bedrooms: Four or more}}
+  cars: {group: homes, name: Cars, ordered: true, parts: {no_car: None, one_car: One, two_cars: Two or more}}
+  age: {group: people, name: Ages, ordered: true, parts: {under_5: 0–4, age_5_to_14: 5–14, age_15_to_19: 15–19, age_20_to_34: 20–34, age_35_to_49: 35–49, age_50_to_64: 50–64, over_65: 65+}}
+  household: {group: people, name: Who lives together, parts: {families: With children, adult_children: Adult children, couples: Couples, living_alone: Living alone, sharers: "Sharers, others"}}
+  education: {group: people, name: Education, ordered: true, parts: {no_qualifications: No qualifications, some_qualifications: School or trade, degree: Degree}}
+  jobs: {group: people, name: Jobs, parts: {professionals: "Managers, experts", technical_jobs: "Technical, creative", office_jobs: Office, skilled_trades: Skilled trades, service_jobs: Care and sales, manual_jobs: Manual}}
+  born: {group: origin, name: Where people were born, parts: {born_uk: UK, born_europe: Rest of Europe, born_asia: Asia, born_africa: Africa, born_americas: Americas, born_elsewhere: Elsewhere}}
+  ethnic: {group: origin, name: Ethnic groups, parts: {white_british: White British, white_other: White other, asian: Asian, black: Black, mixed: Mixed, other_ethnic: Other}}
+  religion: {group: origin, name: Religion, parts: {no_religion: No religion, christian: Christian, muslim: Muslim, hindu: Hindu, jewish: Jewish, sikh: Sikh, buddhist: Buddhist, other_religion: "Other, no answer"}}
+
 licences:
   OGL: {name: Open Government Licence v3.0, url: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"}
   ODbL: {name: Open Database License, url: "https://opendatacommons.org/licenses/odbl/"}
@@ -292,18 +308,24 @@ metrics:
   owned:            {group: homes, source: census, unit: percent, name: Owner-occupied homes, about: "Homes that belong to the people who live in them, with or without a mortgage"}
   social_rent:      {group: homes, source: census, unit: percent, name: Social housing, about: Homes rented from a council or housing association}
   private_rent:     {group: homes, source: census, unit: percent, name: Privately rented homes}
+  other_tenure:     {group: homes, source: census, unit: percent, more: true, filter: false, name: Shared ownership or rent-free}
   built_1945_1982:  {group: homes, source: homes, unit: percent, more: true, name: 1950s to 1970s homes, about: Built from 1945 to 1982}
   built_1983_1999:  {group: homes, source: homes, unit: percent, more: true, name: 1980s and 1990s homes, about: Built from 1983 to 1999}
   built_since_2000: {group: homes, source: homes, unit: percent, more: true, name: Homes built since 2000}
-  min_3_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 3+ bedrooms}
-  min_4_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 4+ bedrooms}
+  bedrooms_1:       {group: homes, source: homes, unit: percent, more: true, filter: false, name: Homes with 1 bedroom, about: "Share of the homes whose bedrooms are known, without caravans"}
+  bedrooms_2:       {group: homes, source: homes, unit: percent, more: true, filter: false, name: Homes with 2 bedrooms, about: "Share of the homes whose bedrooms are known, without caravans"}
+  bedrooms_3:       {group: homes, source: homes, unit: percent, more: true, filter: false, name: Homes with 3 bedrooms, about: "Share of the homes whose bedrooms are known, without caravans"}
+  min_3_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 3+ bedrooms, about: "Share of the homes whose bedrooms are known, without caravans"}
+  min_4_bedrooms:   {group: homes, source: homes, unit: percent, more: true, name: Homes with 4+ bedrooms, about: "Share of the homes whose bedrooms are known, without caravans"}
   detached:         {group: homes, source: census, unit: percent, more: true, name: Detached houses}
   semi_detached:    {group: homes, source: census, unit: percent, more: true, name: Semi-detached houses}
   terraced:         {group: homes, source: census, unit: percent, more: true, name: Terraced houses}
   flats:            {group: homes, source: census, unit: percent, more: true, name: Flats}
+  mobile_homes:     {group: homes, source: census, unit: percent, more: true, filter: false, name: Caravans and mobile homes}
   bungalows:        {group: homes, source: homes, unit: percent, more: true, name: Bungalows, about: "In the census they are part of the houses"}
   energy:           {group: homes, source: deprivation, unit: energy, good: high, more: true, name: Energy efficiency, about: "Average of the energy certificates: A is the best, G the worst. Homes without a certificate count like similar homes nearby"}
   no_car:           {group: homes, source: census, unit: percent, more: true, name: Households without a car}
+  one_car:          {group: homes, source: census, unit: percent, more: true, filter: false, name: Households with one car}
   two_cars:         {group: homes, source: census, unit: percent, more: true, name: Households with 2+ cars, about: A hint at how many homes have parking}
 
   built_since_2021: {group: future, source: homes, unit: percent, few: 1, many: 5, name: Homes built since 2021, about: "Share of all homes, from council tax records"}
@@ -317,12 +339,23 @@ metrics:
   families:         {group: people, source: census, unit: percent, name: Families with children, about: Households with children up to 18 who depend on their parents}
   degree:           {group: people, source: census, unit: percent, name: People with a degree, about: "Aged 16 and over, with a degree or similar qualification (level 4 or above)"}
   living_alone:     {group: people, source: census, unit: percent, more: true, name: People living alone, about: Households with one person}
+  couples:          {group: people, source: census, unit: percent, more: true, filter: false, name: Couples, about: Couples without children at home}
+  adult_children:   {group: people, source: census, unit: percent, more: true, filter: false, name: Parents living with adult children, about: Households where all children are grown up}
+  sharers:          {group: people, source: census, unit: percent, more: true, filter: false, name: Sharers and other households, about: "Flat shares, students and relatives who live together"}
   under_5:          {group: people, source: census, unit: percent, more: true, name: Children under 5}
   age_5_to_14:      {group: people, source: census, unit: percent, more: true, name: Children aged 5 to 14}
+  age_15_to_19:     {group: people, source: census, unit: percent, more: true, filter: false, name: Teenagers aged 15 to 19}
   age_20_to_34:     {group: people, source: census, unit: percent, more: true, name: Adults aged 20 to 34}
+  age_35_to_49:     {group: people, source: census, unit: percent, more: true, filter: false, name: Adults aged 35 to 49}
+  age_50_to_64:     {group: people, source: census, unit: percent, more: true, filter: false, name: Adults aged 50 to 64}
   over_65:          {group: people, source: census, unit: percent, more: true, name: People aged 65 and over}
   no_qualifications: {group: people, source: census, unit: percent, more: true, name: People without qualifications, about: Aged 16 and over}
+  some_qualifications: {group: people, source: census, unit: percent, more: true, filter: false, name: School or trade qualifications, about: "Aged 16 and over, with GCSEs, A levels, an apprenticeship or similar as their highest"}
   professionals:    {group: people, source: census, unit: percent, more: true, name: Managers and professionals, about: Share of people in work}
+  technical_jobs:   {group: people, source: census, unit: percent, more: true, filter: false, name: Technical and creative jobs, about: "Technicians, designers, police officers and similar: share of people in work"}
+  office_jobs:      {group: people, source: census, unit: percent, more: true, filter: false, name: Office jobs, about: "Administrators and secretaries: share of people in work"}
+  skilled_trades:   {group: people, source: census, unit: percent, more: true, filter: false, name: Skilled trades, about: "Builders, electricians, chefs and similar: share of people in work"}
+  service_jobs:     {group: people, source: census, unit: percent, more: true, filter: false, name: "Care, leisure and sales jobs", about: Share of people in work}
   manual_jobs:      {group: people, source: census, unit: percent, more: true, name: Manual jobs, about: "Drivers, machine operators and basic jobs such as cleaning: share of people in work"}
 
   born_uk:          {group: origin, source: census, unit: percent, name: Born in the UK}
@@ -331,6 +364,7 @@ metrics:
   born_asia:        {group: origin, source: census, unit: percent, name: Born in the Middle East or Asia}
   born_africa:      {group: origin, source: census, unit: percent, name: Born in Africa}
   born_americas:    {group: origin, source: census, unit: percent, name: Born in the Americas or Caribbean}
+  born_elsewhere:   {group: origin, source: census, unit: percent, filter: false, name: Born elsewhere, about: Mostly Australia and New Zealand}
   white_british:    {group: origin, source: census, unit: percent, name: White British}
   white_other:      {group: origin, source: census, unit: percent, name: White other, about: "White Irish, European and other white backgrounds"}
   asian:            {group: origin, source: census, unit: percent, name: Asian or Asian British}
@@ -344,3 +378,4 @@ metrics:
   jewish:           {group: origin, source: census, unit: percent, name: Jewish}
   sikh:             {group: origin, source: census, unit: percent, name: Sikh}
   buddhist:         {group: origin, source: census, unit: percent, name: Buddhist}
+  other_religion:   {group: origin, source: census, unit: percent, filter: false, name: Other religion or no answer}

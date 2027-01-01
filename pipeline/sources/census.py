@@ -9,6 +9,7 @@ TOPICS = {
         "owned": ["Owned"],
         "social_rent": ["Social rented"],
         "private_rent": ["Private rented"],
+        "other_tenure": ["Shared ownership", "Lives rent free"],
     },
     "ts044": {  # type of home
         "detached": ["Detached"],
@@ -20,9 +21,11 @@ TOPICS = {
             "Part of another converted building, for example, former school, church or warehouse",
             "In a commercial building, for example, in an office building, hotel or over a shop",
         ],
+        "mobile_homes": ["A caravan or other mobile or temporary structure"],
     },
     "ts045": {  # cars
         "no_car": ["No cars or vans in household"],
+        "one_car": ["1 car or van in household"],
         "two_cars": ["2 cars or vans in household", "3 or more cars or vans in household"],
     },
     "ts003": {  # who lives together
@@ -33,11 +36,28 @@ TOPICS = {
             "Other household types: With dependent children",
         ],
         "living_alone": ["One person household"],
+        "couples": [
+            "Single family household: Married or civil partnership couple: No children",
+            "Single family household: Cohabiting couple family: No children",
+            "Single family household: All aged 66 years and over",
+        ],
+        "adult_children": [
+            "Single family household: Married or civil partnership couple: All children non-dependent",
+            "Single family household: Cohabiting couple family: All children non-dependent",
+            "Single family household: Lone parent family: All children non-dependent",
+        ],
+        "sharers": [
+            "Single family household: Other single family household",
+            "Other household types: Other, including all full-time students and all aged 66 years and over",
+        ],
     },
     "ts007a": {  # age
         "under_5": ["Aged 4 years and under"],
         "age_5_to_14": ["Aged 5 to 9 years", "Aged 10 to 14 years"],
+        "age_15_to_19": ["Aged 15 to 19 years"],
         "age_20_to_34": ["Aged 20 to 24 years", "Aged 25 to 29 years", "Aged 30 to 34 years"],
+        "age_35_to_49": ["Aged 35 to 39 years", "Aged 40 to 44 years", "Aged 45 to 49 years"],
+        "age_50_to_64": ["Aged 50 to 54 years", "Aged 55 to 59 years", "Aged 60 to 64 years"],
         "over_65": [
             "Aged 65 to 69 years", "Aged 70 to 74 years", "Aged 75 to 79 years",
             "Aged 80 to 84 years", "Aged 85 years and over",
@@ -46,9 +66,19 @@ TOPICS = {
     "ts067": {  # education
         "degree": ["Level 4 qualifications and above"],
         "no_qualifications": ["No qualifications"],
+        "some_qualifications": [
+            "Level 1 and entry level qualifications", "Level 2 qualifications", "Apprenticeship",
+            "Level 3 qualifications", "Other qualifications",
+        ],
     },
     "ts063": {  # jobs
         "professionals": ["1. Managers, directors and senior officials", "2. Professional occupations"],
+        "technical_jobs": ["3. Associate professional and technical occupations"],
+        "office_jobs": ["4. Administrative and secretarial occupations"],
+        "skilled_trades": ["5. Skilled trades occupations"],
+        "service_jobs": [
+            "6. Caring, leisure and other service occupations", "7. Sales and customer service occupations",
+        ],
         "manual_jobs": ["8. Process, plant and machine operatives", "9. Elementary occupations"],
     },
     "ts004": {  # country of birth
@@ -58,6 +88,7 @@ TOPICS = {
         "born_asia": ["Middle East and Asia"],
         "born_africa": ["Africa"],
         "born_americas": ["The Americas and the Caribbean"],
+        "born_elsewhere": ["Antarctica and Oceania (including Australasia) and Other", "British Overseas"],
     },
     "ts021": {  # ethnic group
         "white_british": ["White: English, Welsh, Scottish, Northern Irish or British"],
@@ -77,6 +108,7 @@ TOPICS = {
         "jewish": ["Jewish"],
         "sikh": ["Sikh"],
         "buddhist": ["Buddhist"],
+        "other_religion": ["Other religion", "Not answered"],
     },
 }
 

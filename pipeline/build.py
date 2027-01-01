@@ -66,8 +66,15 @@ def build():
 
     shutil.rmtree(DIST, ignore_errors=True)  # so that nothing old stays behind
     dates = json.loads((TABLES / "dates.json").read_text())
+    # The share of each part of a whole in all areas together. The middle wards of all parts would not add up to 100%.
+    everywhere = dict(con.execute(f"""
+        SELECT metric, round(sum(num) / sum(den) * any_value(multiply), any_value(decimals))
+        FROM '{TABLES}/neighbourhood/*.parquet' JOIN areas USING (lsoa) JOIN metrics USING (metric) GROUP BY metric
+    """).fetchall())
+    parts = {part for whole in catalogue()["wholes"].values() for part in whole["parts"]}
     write("metrics.json", catalogue() | {
-        "sources": {name: source | {"date": dates[name]} for name, source in catalogue()["sources"].items()}})
+        "sources": {name: source | {"date": dates[name]} for name, source in catalogue()["sources"].items()},
+        "metrics": {name: metric | ({"average": everywhere[name]} if name in parts else {}) for name, metric in catalogue()["metrics"].items()}})
     for level in ("ward", "borough"):
         # Every list has the same order as "id". A null means there is no data.
         columns = {"id": "area", "name": "name", "borough": "borough_name", "residents": "residents", "households": "households"}

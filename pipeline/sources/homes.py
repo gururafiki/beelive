@@ -14,23 +14,31 @@ BUILT = {
     "built_since_2021": [f"bp_{year}" for year in range(2021, 2027)],
     "period_homes": ["bp_pre_1900", "bp_1900_1918"],
 }
-BEDROOMS = {
-    f"{size}_bedrooms": [f"{type}_{n}" for type in (
-        "bungalow", "flat_mais", "house_terraced", "house_semi", "house_detached") for n in range(int(size[-1]), 7)]
-    for size in ("min_3", "min_4")
-}
+
+
+def with_bedrooms(low: int, high: int = 6) -> list[str]:
+    types = ("bungalow", "flat_mais", "house_terraced", "house_semi", "house_detached")
+    return [f"{type}_{n}" for type in types for n in range(low, high + 1)]
+
+
+BEDROOMS = {f"bedrooms_{n}": with_bedrooms(n, n) for n in (1, 2, 3)} | {f"min_{n}_bedrooms": with_bedrooms(n) for n in (3, 4)}
 TYPES = {"bungalows": ["bungalow_total"]}
 
 
 def run(con):
     ages = fetch(f"{FILES}/6aa93b422f29b388848184b8/CTSOP_4_1.zip", "homes/ctsop_4_1.zip")
     sizes = fetch(f"{FILES}/6ab2566afe72ed1e2b02ee4c/CTSOP_3_1__1_.zip", "homes/ctsop_3_1.zip")
-    # Counts are rounded to 10, and very small ones are hidden as "[c]". Homes of unknown age or size are left out.
+    # Counts are rounded to 10, and very small ones are hidden as "[c]". Homes of unknown age or size are left out. For bedrooms
+    # we add up the homes where they are known, because the total also has caravans and annexes.
     parts = [
-        f"""SELECT ecode AS lsoa, '{metric}' AS metric, {total(columns)} AS num, {total(["all_properties"])} - {total(unknown)} AS den
+        f"""SELECT ecode AS lsoa, '{metric}' AS metric, {total(columns)} AS num, {every} AS den
             FROM read_csv('zip://{file}/*/*.csv', all_varchar = true) SEMI JOIN areas ON ecode = lsoa
             WHERE band = 'All'"""
-        for file, metrics, unknown in ((ages, BUILT, ["bp_unkw"]), (sizes, BEDROOMS | TYPES, ["unknown"]))
+        for file, metrics, every in (
+            (ages, BUILT, f"{total(['all_properties'])} - {total(['bp_unkw'])}"),
+            (sizes, BEDROOMS, total(with_bedrooms(1))),
+            (sizes, TYPES, f"{total(['all_properties'])} - {total(['unknown'])}"),
+        )
         for metric, columns in metrics.items()
     ]
     save(con, " UNION ALL ".join(parts), TABLES / "neighbourhood/homes.parquet")

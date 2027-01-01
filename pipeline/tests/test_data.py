@@ -103,7 +103,7 @@ def test_pins_are_inside_their_area(level):
 
 def test_catalogue_is_complete():
     known = {"group", "source", "name", "about", "unit", "word", "good", "at_least", "up_to", "few", "many", "none", "years", "bedrooms",
-             "only", "more", "filter", "gaps", "rooms"}
+             "only", "more", "filter", "gaps", "rooms", "average"}
     for name, metric in METRICS.items():
         assert metric["group"] in CATALOGUE["groups"], name
         assert ("word" in metric) == (metric["unit"] in ("number", "better_than")), name
@@ -222,6 +222,16 @@ def test_sizes_match_the_housing_survey(types, survey):
     homes = load("sold_homes.json")
     sizes = [((size + 0.5) * homes["size_step"], n) for type, size, n in zip(homes["type"], homes["size"], homes["n"]) if homes["types"][type] in types]
     assert sum(m2 * n for m2, n in sizes) / sum(n for _, n in sizes) == pytest.approx(survey, rel=0.1)
+
+
+@pytest.mark.parametrize("topic, whole", CATALOGUE["wholes"].items())
+def test_all_parts_make_a_whole(topic, whole):
+    """Everybody and every home is in exactly one part, here and in all areas together. Only the building periods have rounded counts."""
+    room = 5 if topic == "periods" else 0.5
+    for areas in (DATA["wards"], DATA["boroughs"]):
+        assert all(sum(shares) == pytest.approx(100, abs=room) for shares in zip(*(areas["values"][part] for part in whole["parts"])))
+    assert sum(METRICS[part]["average"] for part in whole["parts"]) == pytest.approx(100, abs=0.5)
+    assert {METRICS[part]["group"] for part in whole["parts"]} == {whole["group"]}
 
 
 def test_every_home_has_one_age():
