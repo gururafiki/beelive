@@ -9,8 +9,9 @@ export const useShown = create<{ id?: string }>(() => ({}))
 // The darker, the fewer wishes an area misses: none, one, … or "five or more". If it misses a must-have, it has no colour.
 const GREENS = ['#065A4C', '#0F8565', '#3FAC80', '#73CBA1', '#A4E1C5', '#CFEDED']
 export function greens(choices: Choices) {
-  const { wishes, misses } = search(choices), most = Math.min(wishes.filter(({ must }) => !must).length, GREENS.length - 1)
-  return { colours: GREENS.slice(0, most + 1), areas: misses.map((missed) => (!missed || missed.some(({ must }) => must) ? null : wishes.length ? GREENS[Math.min(missed.length, most)] : '#B5D8CC')) }
+  const { wishes, misses } = search(choices), most = Math.min(wishes.filter(({ must }) => !must).length, 5)
+  const colours = Array.from({ length: most + 1 }, (_, missed) => GREENS[Math.round(missed * Math.min(2, 5 / most))]) // with few wishes, the steps are bigger
+  return { colours, areas: misses.map((missed) => (!missed || missed.some(({ must }) => must) ? null : wishes.length ? colours[Math.min(missed.length, most)] : '#B5D8CC')) }
 }
 
 const STEPS = ['#E5DCF9', '#C4ADEF', '#A17ADF', '#763FBA', '#451D74'], TURNS = ['#C94E0C', '#EEAD89', '#EFEFEC', '#BEA6EB', '#763FBA'], UNKNOWN = '#B3B3B3'

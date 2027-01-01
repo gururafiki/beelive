@@ -147,6 +147,7 @@ test('the more wishes an area misses, the lighter it is on the map, and without 
   assert.deepEqual(look(nowhere), [6, [5, 5, 5, 5]]) // six missing wishes look like five
   const { colours } = greens({ ...NOTHING, ...nowhere })
   assert.deepEqual([...colours].sort(), colours) // from dark to light
+  for (const wishes of [{ quiet: 'most' }, { quiet: 'most', crime: 'below' }] as Choices['wishes'][]) assert.ok(greens({ ...NOTHING, wishes }).colours[1] > colours[1]) // with few wishes, the steps are bigger
   assert.equal(new Set(greens(NOTHING).areas).size, 1) // no wishes yet
 })
 

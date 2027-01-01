@@ -109,10 +109,10 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   somebody looks like has nothing to do with their group, so no picture links a look to a job or a degree.
 - **A new topic** needs an entry in `wholes` in [metrics.yaml](../pipeline/metrics.yaml), and in `twenty.ts` either what
   stands behind the people (`BEHIND`) or a drawing for each part (`THINGS`). A test finds every part that nobody can draw.
-- **Colours on the map.** The darker the green, the fewer wishes an area misses: none, 1, 2, 3, 4, or 5 and more. Without a
-  must-have it has no colour. If you choose a number instead, the map shows it in violet, in five steps with about the same
-  number of areas in each. Shares of homes, minutes and changes have round limits instead. Changes have two colours that meet
-  at zero.
+- **Colours on the map.** The darker the green, the fewer wishes an area misses: none, 1, 2, 3, 4, or 5 and more. With
+  few wishes, the steps are bigger. Without a must-have it has no colour. If you choose a number instead, the map shows it in
+  violet, in five steps with about the same number of areas in each. Shares of homes, minutes and changes have round limits
+  instead. Changes have two colours that meet at zero.
 - **Compare** any two areas or boroughs. You choose each by name or on the map. Both are in the address, so "back" and
   links work.
 - **Homes for sale** are only in the developer version, and only while `beelive homes` runs. The normal build doesn't even

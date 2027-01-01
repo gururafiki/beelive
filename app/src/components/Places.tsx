@@ -81,16 +81,16 @@ function whatItCounts(id: string, choices: Choices) {
   return yours ? yours + (meaning && `, ${lower(meaning)}`) : meaning || `Average ${amount(id, below(column(id, choices), 0.5))[0]}`
 }
 
-// What the greens mean. Without choices, or if everything is a must-have, there is only one.
+// What the greens mean. Without choices, or if everything is a must-have, there is only one. Numbers on the two dark ones are white.
 function Missing({ choices, short }: { choices: Choices; short: boolean }) {
-  const { colours } = greens(choices), { wishes } = search(choices)
+  const { colours, areas: painted } = greens(choices), { wishes } = search(choices)
   return colours.length > 1 && (
     <View testID="greens" className="gap-0.5 px-1.5 pb-1 lg:px-0">
       <View className="flex-row items-center gap-2.5">
         <Text variant="soft" className="text-[13px]">Wishes missing</Text>
-        <View className="h-5 flex-1 flex-row overflow-hidden rounded-full">{colours.map((colour, missed) => <View key={colour} className="flex-1 items-center justify-center" style={{ backgroundColor: colour }}><Text className={cn('font-strong text-[13px] leading-none', missed < 2 && 'text-white')}>{missed === 5 ? '5+' : missed}</Text></View>)}</View>
+        <View className="h-5 flex-1 flex-row overflow-hidden rounded-full">{colours.map((colour, missed) => <View key={colour} className="flex-1 items-center justify-center" style={{ backgroundColor: colour }}><Text className={cn('font-strong text-[13px] leading-none', colour < '#3' && 'text-white')}>{missed === 5 ? '5+' : missed}</Text></View>)}</View>
       </View>
-      {!short && wishes.some(({ must }) => must) && <Text variant="soft" className="text-[13px]">No colour: a must-have is missing</Text>}
+      {!short && painted.includes(null) && <Text variant="soft" className="text-[13px]">No colour: {wishes.some(({ must }) => must) ? 'a must-have is missing' : lower(amount('price', null)[1])}</Text>}
     </View>
   )
 }
