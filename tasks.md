@@ -45,6 +45,8 @@
 
 **Next, in this order**
 
+- [ ] Area page: numbers that make a whole, such as religions, ages or types of homes, as one picture for each topic instead of
+  separate lines. The missing groups are in the census files that we already have
 - [ ] Website online: Docker image, DNS line, own stack on the VM. Browsers must check the data files for a newer version
   every time, because app and data belong together
 - [ ] Monthly refresh on GitHub Actions
@@ -59,6 +61,7 @@
 - [ ] All results as a list, with the number behind each missed wish
 - [ ] On a computer: point at the map to see the name of an area and what it misses
 - [ ] A search as a link, to send your street to somebody, and "Try an example"
+- [ ] Compare: the same pictures of both areas next to each other
 - [ ] Find an area by its name on the map and open its page. So far you can only search for one to compare it
 - [ ] A minimum price
 - [ ] Two people, one street
