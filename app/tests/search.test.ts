@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
 import { data } from '../src/data.ts'
-import { shades } from '../src/colours.ts'
+import { greens, shades } from '../src/colours.ts'
 import { areasNamed, fitting } from '../src/names.ts'
 import { ANY_DISTANCE, column, market, options, rank, scale, search, usualFor, type Choices } from '../src/search.ts'
 import { KINGS_CROSS, NOTHING } from './example.ts'
@@ -136,6 +136,18 @@ test('the best and the worst quarter stand out, but never for facts', () => {
   assert.deepEqual(ranks('crime', 20, 50, 90, 100, null), ['best', undefined, undefined, 'worst', undefined]) // the wards have 30 to 90
   assert.deepEqual(ranks('quiet', 20, 60, 90, 100), ['worst', undefined, undefined, 'best'])
   assert.deepEqual(ranks('degree', 0, 100), [undefined, undefined])
+})
+
+test('the more wishes an area misses, the lighter it is on the map, and without a must-have it has no colour', () => {
+  const look = (choices: Partial<Choices>) => { const { colours, areas } = greens({ ...NOTHING, ...choices }); return [colours.length, areas.map((colour) => colour && colours.indexOf(colour))] }
+  const wishes = { quiet: 'most', crime: 'below', outstanding_primary: '1' }
+  assert.deepEqual(look({ wishes }), [4, [0, 2, 1, 0]])
+  assert.deepEqual(look({ wishes, musts: ['quiet'] }), [3, [0, null, 1, 0]])
+  const nowhere: Partial<Choices> = { price: 1, places: [{ station: KINGS_CROSS, minutes: 1 }], musts: [], wishes: { quiet: '101..', crime: '..0', degree: '101..', sold: '50' } }
+  assert.deepEqual(look(nowhere), [6, [5, 5, 5, 5]]) // six missing wishes look like five
+  const { colours } = greens({ ...NOTHING, ...nowhere })
+  assert.deepEqual([...colours].sort(), colours) // from dark to light
+  assert.equal(new Set(greens(NOTHING).areas).size, 1) // no wishes yet
 })
 
 test('the map shows a number in steps', () => {

@@ -10,7 +10,7 @@ import { memo, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { choose } from '@/choices'
-import { shades, useShown } from '@/colours'
+import { greens, shades, useShown } from '@/colours'
 import { areaName, data, type Level } from '@/data'
 import { cn } from '@/lib/utils'
 import { below, column, metric, placeOf, search, step, value, type Choices } from '@/search'
@@ -25,18 +25,17 @@ import { Button } from './ui/button'
 import { Icon } from './ui/icon'
 import { Text } from './ui/text'
 
-const MISSES = ['#1F7A68', '#8CC4B4', '#D3E6DC'] // no wish, one or two
 const CARD = 252, LEVELS: { key: Level; name: string }[] = [{ key: 'wards', name: 'Areas' }, { key: 'boroughs', name: 'Boroughs' }]
 
 // "open" are the areas whose pages are open next to the map. With a "pair", you are choosing an area to compare.
 export function Places({ choices, wide, open, pair }: { choices: Choices; wide: boolean; open: string[]; pair?: Pair }) {
-  const { level, places } = choices, { id, centre } = data[level], result = search(choices), { wishes, list, misses, all, one, market } = result, { id: shown } = useShown()
-  const { top, bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), low = height < 720, above = (low ? 266 : 312) + Math.max(0, bottom - 12), row = useRef<FlatList<number>>(null), [tapped, tap] = useState<string>(), [seen, see] = useState<string>(), stays = pair && (pair.id ?? pair.with)
+  const { level, places } = choices, { id, centre } = data[level], result = search(choices), { wishes, list, all, one, market } = result, { id: shown } = useShown()
+  const { top, bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), low = height < 720, above = (low ? 266 : 312) + Math.max(0, bottom - 12), row = useRef<FlatList<number>>(null), [tapped, tap] = useState<string>(), [seen, see] = useState<string>(), [tall, setTall] = useState(66), stays = pair && (pair.id ?? pair.with)
   const { cards, colours, fit } = useMemo(() => {
     const first = id.indexOf(tapped!), good = list.slice(0, all)
     return {
       cards: (first < 0 ? list : [first, ...list.filter((area) => area !== first)]).filter((area) => id[area] !== stays),
-      colours: shown ? shades(shown, choices).areas : misses.map((missed) => (!missed || missed.some(({ must }) => must) ? null : wishes.length ? (MISSES[missed.length] ?? null) : '#B5D8CC')),
+      colours: (shown ? shades(shown, choices) : greens(choices)).areas,
       fit: (good.length > 2 ? good : list.slice(0, 15)).map((area) => centre[area]),
     }
   }, [result, tapped, shown, stays])
@@ -50,8 +49,8 @@ export function Places({ choices, wide, open, pair }: { choices: Choices; wide: 
   return (
     <View className="flex-1">
       <AreaMap level={level} colours={colours} fit={fit} from={places[0].station} picked={picked} onPick={pick} pins={[...new Set([...picked, ...cards.slice(0, 15)])].map((area) => ({ area, home: market.look[area] }))}
-        space={wide ? { top: 150, bottom: 340, left: 60, right: 60 } : { top: top + 145, bottom: above + 72, left: 45, right: 45 }} buttons={wide ? { right: 24, top: 86 } : { right: 16, bottom: above + 8 }} />
-      <View className={cn('absolute gap-1.5 rounded-[22px] bg-white shadow-[0_6px_20px_#1e2f331f]', wide ? 'left-6 top-[22px] min-w-[250px] px-[22px] py-3' : 'inset-x-4 p-2', wide && shown && 'w-[340px]')} style={wide ? undefined : { top: top + 10 }}>
+        space={wide ? { top: 150, bottom: 340, left: 60, right: 60 } : { top: top + tall + 79, bottom: above + 72, left: 45, right: 45 }} buttons={wide ? { right: 24, top: 86 } : { right: 16, bottom: above + 8 }} />
+      <View onLayout={({ nativeEvent }) => setTall(nativeEvent.layout.height)} className={cn('absolute gap-1.5 rounded-[22px] bg-white shadow-[0_6px_20px_#1e2f331f]', wide ? 'left-6 top-[22px] w-[340px] px-[22px] py-3' : 'inset-x-4 p-2')} style={wide ? undefined : { top: top + 10 }}>
         <View className="flex-row items-center gap-2.5">
           {!wide && <Button variant="mint" size="round" aria-label="Back" onPress={() => goBack('/list')}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>}
           <View className="flex-1">
@@ -64,7 +63,7 @@ export function Places({ choices, wide, open, pair }: { choices: Choices; wide: 
           {shown ? <Button variant="mint" size="round" aria-label="Show how well areas fit" onPress={() => useShown.setState({ id: undefined })}><Icon as={X} strokeWidth={2.6} /></Button>
             : !wide && !pair && <Button variant="mint" size="round" aria-label="Change your wishes" onPress={() => router.push('/list')}><Icon as={Sliders} className="size-[22px]" /></Button>}
         </View>
-        {shown && <Legend id={shown} choices={choices} />}
+        {shown ? <Legend id={shown} choices={choices} /> : <Missing choices={choices} short={!wide && low} />}
       </View>
       <Button variant="white" size="pill" onPress={() => router.push('/colours')} className="absolute shadow-[0_4px_14px_#1e2f331f]" style={wide ? { right: 24, top: 138 } : { right: 16, bottom: above + 60 }}><Icon as={Palette} /><Text>Colours</Text></Button>
       <View className={cn('absolute w-[194px] rounded-[18px] bg-white p-1 shadow-[0_4px_14px_#1e2f331f]', wide ? 'right-6 top-[22px]' : 'left-4')} style={wide ? undefined : { bottom: above + 4 }}><Chips pale="bg-white" options={LEVELS} value={level} onChange={(level) => choose({ level })} /></View>
@@ -82,11 +81,25 @@ function whatItCounts(id: string, choices: Choices) {
   return yours ? yours + (meaning && `, ${lower(meaning)}`) : meaning || `Average ${amount(id, below(column(id, choices), 0.5))[0]}`
 }
 
+// What the greens mean. Without choices, or if everything is a must-have, there is only one.
+function Missing({ choices, short }: { choices: Choices; short: boolean }) {
+  const { colours } = greens(choices), { wishes } = search(choices)
+  return colours.length > 1 && (
+    <View testID="greens" className="gap-0.5 px-1.5 pb-1 lg:px-0">
+      <View className="flex-row items-center gap-2.5">
+        <Text variant="soft" className="text-[13px]">Wishes missing</Text>
+        <View className="h-5 flex-1 flex-row overflow-hidden rounded-full">{colours.map((colour, missed) => <View key={colour} className="flex-1 items-center justify-center" style={{ backgroundColor: colour }}><Text className={cn('font-strong text-[13px] leading-none', missed < 2 && 'text-white')}>{missed === 5 ? '5+' : missed}</Text></View>)}</View>
+      </View>
+      {!short && wishes.some(({ must }) => must) && <Text variant="soft" className="text-[13px]">No colour: a must-have is missing</Text>}
+    </View>
+  )
+}
+
 // What the colours mean: five steps, and the number between each two of them
 function Legend({ id, choices }: { id: string; choices: Choices }) {
   const { limits, colours, unknown } = shades(id, choices), { unit } = metric(id), { changes } = placeOf(id, choices) ?? {}
   return (
-    <View testID="legend" className="px-1.5 pb-1">
+    <View testID="legend" className="px-1.5 pb-1 lg:px-0">
       <View className="h-3 flex-row overflow-hidden rounded-full">{colours.map((colour) => <View key={colour} className="flex-1" style={{ backgroundColor: colour }} />)}</View>
       <View className="h-[18px]">{limits.map((limit, at) => <Text key={limit} className="absolute w-16 text-center text-[13px] leading-[1.4]" style={{ left: `${((at + 1) / colours.length) * 100}%`, marginLeft: -32 }}>{unit === 'energy' || unit === 'minutes' ? limit : amount(id, limit)[0]}</Text>)}</View>
       {unknown && <Text variant="soft" className="text-[13px]">Grey: {changes ? WAYS[changes][1] : lower(amount(id, null)[1])}</Text>}

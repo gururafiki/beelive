@@ -84,7 +84,7 @@ possible" works that way.
 | `src/street/` | The pictures. `rules.ts` decides what stands where in the street, `twenty.ts` and `people.ts` draw the 20 people or homes of an area, `drawings.json` has all drawings |
 | `src/data.ts`, `src/search.ts` | Loads the numbers, finds and sorts the areas |
 | `src/names.ts` | Finds stations and areas by what you type. An area also by its borough, its postcode or a station nearby |
-| `src/colours.ts` | The steps and colours of the map when it shows a number |
+| `src/colours.ts` | The colours of the map: how well areas fit, or the steps of a number |
 | `src/wishes.ts`, `src/words.ts` | Names, icons and drawings of the wishes, and everything the app says about a number |
 | `src/brand.ts` | The name and the logo. The name is also in `app.json` and `public/manifest.json` |
 | `public/` | Files that are copied as they are. `data` is a link to `dist/`, so the app always shows the newest build |
@@ -109,8 +109,10 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   somebody looks like has nothing to do with their group, so no picture links a look to a job or a degree.
 - **A new topic** needs an entry in `wholes` in [metrics.yaml](../pipeline/metrics.yaml), and in `twenty.ts` either what
   stands behind the people (`BEHIND`) or a drawing for each part (`THINGS`). A test finds every part that nobody can draw.
-- **Colours on the map.** Most numbers have five steps with about the same number of areas in each. Shares of homes,
-  minutes and changes have round limits instead. Changes have two colours that meet at zero.
+- **Colours on the map.** The darker the green, the fewer wishes an area misses: none, 1, 2, 3, 4, or 5 and more. Without a
+  must-have it has no colour. If you choose a number instead, the map shows it in violet, in five steps with about the same
+  number of areas in each. Shares of homes, minutes and changes have round limits instead. Changes have two colours that meet
+  at zero.
 - **Compare** any two areas or boroughs. You choose each by name or on the map. Both are in the address, so "back" and
   links work.
 - **Homes for sale** are only in the developer version, and only while `beelive homes` runs. The normal build doesn't even

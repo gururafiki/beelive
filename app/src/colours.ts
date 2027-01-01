@@ -1,9 +1,17 @@
-// The map coloured by one number, in up to five steps. "None" means that it shows how well areas fit.
+// The colours of the map: how well areas fit, or one number in up to five steps
 import { create } from 'zustand'
 import { data } from './data.ts'
-import { column, market, metric, value, type Choices } from './search.ts'
+import { column, market, metric, search, value, type Choices } from './search.ts'
 
+// The number on the map. Without one, it shows how well areas fit.
 export const useShown = create<{ id?: string }>(() => ({}))
+
+// The darker, the fewer wishes an area misses: none, one, … or "five or more". If it misses a must-have, it has no colour.
+const GREENS = ['#065A4C', '#0F8565', '#3FAC80', '#73CBA1', '#A4E1C5', '#CFEDED']
+export function greens(choices: Choices) {
+  const { wishes, misses } = search(choices), most = Math.min(wishes.filter(({ must }) => !must).length, GREENS.length - 1)
+  return { colours: GREENS.slice(0, most + 1), areas: misses.map((missed) => (!missed || missed.some(({ must }) => must) ? null : wishes.length ? GREENS[Math.min(missed.length, most)] : '#B5D8CC')) }
+}
 
 const STEPS = ['#E5DCF9', '#C4ADEF', '#A17ADF', '#763FBA', '#451D74'], TURNS = ['#C94E0C', '#EEAD89', '#EFEFEC', '#BEA6EB', '#763FBA'], UNKNOWN = '#B3B3B3'
 const CHANGES: Record<number, [small: number, big: number]> = { 1: [1, 3], 2: [1, 5], 3: [1, 5], 5: [2, 10], 10: [4, 20] } // in so many years

@@ -42,6 +42,7 @@
 - [x] Price change for every type of home, in the section "Prices and costs" of the area page
 - [x] Homes for sale in the app, on your own computer, compared with the usual price for their size
 - [x] Map coloured by any number, such as price or crime, with a legend
+- [x] Six shades of green on the map, from no wish missing to five or more, with a legend
 - [x] Way home without changes: "direct" or "at most 1 change" next to the minutes
 - [x] Compare any two areas or boroughs. You choose both by name, borough, postcode or station, or on the map
 
@@ -56,8 +57,10 @@
 
 **Later**
 
-- [ ] Pictures on the cards that show everything an area has, such as its woods, water, pubs and station, not only what
-  you wished for
+- [ ] Wish pages with the same pictures as the area page: while you move the slider, the 20 people or homes change with it,
+  for example for ethnic groups, ages or bedrooms
+- [ ] Neighborhood pictures that show everything an area has, not only what you wished for, on its page and on the cards:
+  woods, water, pubs and station, and its people with their ethnic groups, ages and families
 - [ ] What a bit less or more money buys in an area, in m². So far only for your own budget
 - [ ] All results as a list, with the number behind each missed wish
 - [ ] On a computer: point at the map to see the name of an area and what it misses

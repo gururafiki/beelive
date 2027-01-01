@@ -43,6 +43,7 @@ test('from your home to homes for sale', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Nice to have' }).getByText('Park nearby')).toBeVisible()
   await button(page, 'Show them').click()
   await expect(page.getByTestId('headline')).toHaveText(/^\d+ areas? ha(s|ve) it all$/)
+  await expect(page.getByTestId('greens')).toHaveText('Wishes missing01No colour: a must-have is missing') // only the park may be missing
 
   const card = page.getByRole('link', { name: /^Open / }).first(), name = (await card.getAttribute('aria-label'))!.replace('Open ', '')
   await card.click()

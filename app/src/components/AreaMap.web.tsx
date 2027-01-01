@@ -49,7 +49,7 @@ export function AreaMap({ level, colours, fit, space, from, pins = [], picked = 
           const coloured = ['to-boolean', ['feature-state', 'colour']]
           one!.addLayer({ id: level, source: level, type: 'fill', paint: { 'fill-color': ['coalesce', ['feature-state', 'colour'], '#fff'], 'fill-opacity': ['case', coloured, 0.86, 0] } as any })
           one!.addLayer({ id: `${level}-line`, source: level, type: 'line', paint: { 'line-color': '#fff', 'line-opacity': ['case', coloured, 1, 0] } as any })
-          one!.addLayer({ id: `${level}-picked`, source: level, type: 'line', layout: { 'line-join': 'round' }, filter: ['==', ['get', 'id'], ''], paint: { 'line-color': '#0F4C43', 'line-width': 3.2 } })
+          one!.addLayer({ id: `${level}-picked`, source: level, type: 'line', layout: { 'line-join': 'round' }, filter: ['==', ['get', 'id'], ''], paint: { 'line-color': '#0B2F2A', 'line-width': 3.2 } })
           one!.on('click', level, ({ features }) => pick.current?.(data[level].id.indexOf(features![0].id as string)))
         }
         setMap(one)
