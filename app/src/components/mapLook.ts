@@ -7,8 +7,11 @@ const LOOK: [RegExp, string][] = [
 ]
 const LEAVE_OUT = /boundary|aeroway|pier|ice|glacier|path|dashline|subtle/
 
+// If the map service doesn't answer, our coloured areas stand on an empty background.
+const empty = (): StyleSpecification => ({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] })
+
 export async function mapLook() {
-  const look: StyleSpecification = await (await fetch('https://tiles.openfreemap.org/styles/positron')).json()
+  const look: StyleSpecification = await fetch('https://tiles.openfreemap.org/styles/positron').then((answer) => (answer.ok ? answer.json() : empty())).catch(empty)
   look.layers = look.layers.filter(({ id }) => !LEAVE_OUT.test(id))
   for (const layer of look.layers) {
     const colour = LOOK.find(([name]) => name.test(layer.id))?.[1]

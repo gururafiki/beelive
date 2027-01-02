@@ -2,9 +2,13 @@
 import { expect, type Page } from '@playwright/test'
 import { EXAMPLE } from './example.ts'
 
-// Opens a page with the choices of the example, or with others
+export const MAP_SERVICE = 'https://tiles.openfreemap.org/**'
+
+// Opens a page with the choices of the example, or with others. Only a website that is online loads the real map: here the
+// walks must not fail because a free service is busy, and they shouldn't keep it busy.
 export async function open(page: Page, path: string, choices: object = EXAMPLE) {
   const problems: string[] = []
+  if (!process.env.WEBSITE) await page.route(MAP_SERVICE, (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] } }))
   page.on('pageerror', (error) => problems.push(error.message))
   // The developer build also looks for "npm start", which doesn't run here.
   page.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('WebSocket')) problems.push(message.text()) })

@@ -1,7 +1,7 @@
 // The way through the app on a phone. The numbers change every month, so the tests compare them with each other.
 import { expect, test } from '@playwright/test'
 import { NOTHING } from './example.ts'
-import { button, forSale, heading, inPicture, number, open, read } from './walk.ts'
+import { button, forSale, heading, inPicture, MAP_SERVICE, number, open, read } from './walk.ts'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -290,6 +290,13 @@ test('no internet, and an app that is too old for the newest numbers', async ({ 
   await page.reload()
   await heading(page, /^There is a newer/)
   await expect(button(page, 'Get the new one')).toBeVisible()
+})
+
+test('the map service doesn’t answer, and the areas are still on the map', async ({ page }) => {
+  await open(page, '/map')
+  await page.route(MAP_SERVICE, (route) => route.abort())
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Map' }).getByRole('button', { pressed: false }).first()).toBeVisible()
 })
 
 test('links to other websites open in a new tab', async ({ page }) => {

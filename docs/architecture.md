@@ -125,7 +125,8 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   links work.
 - **Homes for sale** are only in the developer version, and only while `beelive homes` runs. The normal build doesn't even
   have the code for it.
-- **Your choices** stay on your device. There are no accounts. Only the map is loaded from somewhere else.
+- **Your choices** stay on your device. There are no accounts. Only the map in the background is loaded from somewhere else. If
+  that service doesn't answer, the coloured areas are still there.
 
 ## The pipeline
 
