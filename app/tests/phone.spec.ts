@@ -1,7 +1,7 @@
 // The way through the app on a phone. The numbers change every month, so the tests compare them with each other.
 import { expect, test } from '@playwright/test'
 import { NOTHING } from './example.ts'
-import { button, forSale, heading, number, open, read, tapPicture } from './walk.ts'
+import { button, forSale, heading, inPicture, number, open, read } from './walk.ts'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -120,7 +120,7 @@ test('the next area opens at the topic that you were reading', async ({ page }) 
   await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport()
 
   // What you tap in the picture is explained at the top of the page
-  await tapPicture(page)
+  await inPicture(page).first().dispatchEvent('click')
   await expect(page.getByText('Tap a house')).toBeInViewport()
   expect(problems).toEqual([])
 })

@@ -26,10 +26,8 @@ export async function read(page: Page, topic: string) {
   return () => expect.poll(async () => Math.abs((await height()) - before)).toBeLessThan(3)
 }
 
-// Taps on everything in the Neighborhood picture. Screen readers don't see it, because the houses below say the same.
-export async function tapPicture(page: Page) {
-  for (const thing of await page.getByLabel('Your Neighborhood picture').locator('[aria-hidden=true]').all()) await thing.dispatchEvent('click')
-}
+// Everything in the Neighborhood picture that you can tap. Screen readers don't see it, because the houses below say the same.
+export const inPicture = (page: Page) => page.getByLabel('Your Neighborhood picture').locator('[aria-hidden=true][tabindex="-1"]')
 
 // The first number in a text, such as 1194 in "1,194 areas"
 export const number = async (page: Page, id: string) => Number((await page.getByTestId(id).innerText()).replace(/,/g, '').match(/\d+/)?.[0] ?? 0)
