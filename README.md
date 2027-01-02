@@ -77,4 +77,4 @@ The homes come from GetMovely and are for your own use only, see [homes for sale
 
 - [How it works](docs/architecture.md), including how to add a filter
 - [Data sources](docs/data-sources.md), their limits and what is missing
-- [Tasks](tasks.md)
+- [Tasks](https://github.com/gururafiki/beelive/issues), and [what is done](tasks.md)

@@ -1,0 +1,37 @@
+name: Merge
+
+# Puts a pull request into main once its review has ended, see CLAUDE.md. GitHub does this and not an agent, because it skips no
+# condition: the pull request is the owner's, the review was about exactly this version, and all checks have passed. Changes of
+# the rules themselves, or of the way online, wait for the owner.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  merge:
+    # Agents write in the owner's name. What others write starts nothing
+    if: >-
+      github.event.issue.pull_request && github.event.comment.user.login == github.repository_owner
+      && startsWith(github.event.comment.body, '**Claude, review:** nothing open in ')
+    runs-on: ubuntu-latest
+    environment: live # its keys only work in main, so that no other branch can use them
+    steps:
+      - name: Merge the version that was reviewed
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }} # after a merge with GitHub's own token, the website and the app wouldn't start
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::notice::There is no key for this yet, so the owner merges"; exit; fi
+          version=$(grep -oE '[0-9a-f]{40}' <<< "$COMMENT" | head -1)
+          found=$(gh api "$PULL" --jq '"\(.user.login) \(.head.repo.full_name) \(.base.ref) \(.head.sha)"')
+          if [ "$found" != "$GITHUB_REPOSITORY_OWNER $GITHUB_REPOSITORY main $version" ]; then
+            echo "::error::The review was about another version, or this pull request isn't the owner's: $found"; exit 1
+          fi
+          files=$(gh api --paginate "$PULL/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -E '^(\.github|\.claude|deploy|tools)/|^(CLAUDE|REVIEW)\.md$' <<< "$files"; then
+            echo "::notice::These files change the rules or the way online, so the owner merges"; exit
+          fi
+          gh api --method PUT "$PULL/merge" -f merge_method=squash -f sha="$version"
