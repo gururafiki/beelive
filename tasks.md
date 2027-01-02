@@ -54,7 +54,9 @@
 - [x] New numbers every month, by GitHub Actions. If a source or a check fails, the old ones stay online
 - [x] Android: the map for phones, and [the newest app](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk),
   built on GitHub. Each drawing is a single picture there, so that the 20 homes of an area open fast
-- [ ] iPhone: the website on the Home Screen, like an app
+- [x] iPhone: the website on the Home Screen, with its own icon and without the browser's bars. The steps are on the page about the
+  numbers
+- [ ] Look at the map on a real iPhone. The emulated ones on GitHub can't show any map, not even the example of its makers
 - [ ] Some time in 2027, Android phones will only install apps that are registered with Google. Free for up to 50 devices
 - [ ] Before January 2028: a new token for the secret `DEPLOY_DISPATCH_TOKEN`, because it only lasts a year. Without it, nothing
   goes online by itself

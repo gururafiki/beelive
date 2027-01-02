@@ -101,6 +101,7 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   browsers, share the rest in a third one. The phone app gets its numbers from the website. If it is too old for them (`FORMAT`
   in `pipeline/build.py` and `src/data.ts`), it asks for a newer version. A phone would build a drawing from
   hundreds of parts, one by one. So there, `Drawing.tsx` turns each drawing into a single picture.
+  iPhones have no app: the website goes on the Home Screen and opens without the browser's bars (`public/manifest.json`).
 - **Phone and computer.** On a phone, every question has its own screen. From a width of 1,024 pixels on, all questions are
   in one column next to the map.
 - **New filters** appear by themselves, in their section and with a flag in the street. For a drawing of its own, add the

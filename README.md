@@ -7,7 +7,8 @@ Then a map shows which of 1,194 wards and 62 boroughs have it all, and what you 
 numbers come from open data about prices, commute, schools, crime, noise and people.
 
 **Try it: [beelive.rafiki.guru](https://beelive.rafiki.guru)**, or
-[get the app for Android](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk)
+[get the app for Android](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk).
+On an iPhone, put the website on your Home Screen.
 
 | Folder | Content |
 |---|---|
