@@ -1,0 +1,31 @@
+name: New numbers
+
+# Once a month: load the sources that change, check the results and put the new tables into main. From there they go online
+# like every other change. If a source or a check fails, nothing changes, and GitHub sends an email.
+# Muffin collects its own data at night and from 11:00, so this starts in the evening.
+on:
+  schedule:
+    - cron: "0 18 12 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  numbers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.NUMBERS_KEY }} # the only key that may write to main without a pull request
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run beelive data areas prices rents crime schools places streets heritage floods plans
+      - run: uv run beelive build
+      - run: uv run pytest
+      - name: Put the new tables into main
+        run: |
+          git add tables
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || { git commit --message "New numbers, $(date '+%B %Y')" && git push; }
