@@ -56,6 +56,8 @@
   built on GitHub. Each drawing is a single picture there, so that the 20 homes of an area open fast
 - [ ] iPhone: the website on the Home Screen, like an app
 - [ ] Some time in 2027, Android phones will only install apps that are registered with Google. Free for up to 50 devices
+- [ ] Before January 2028: a new token for the secret `DEPLOY_DISPATCH_TOKEN`, because it only lasts a year. Without it, nothing
+  goes online by itself
 
 **Later**
 
