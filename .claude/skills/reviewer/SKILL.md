@@ -39,11 +39,12 @@ Once nothing is open, write the comment "🤖 Reviewer: nothing open in <commit>
 Merge if all of this is true:
 
 - GitHub's checks are green for exactly this commit
+- it has no conflicts with `main`. Otherwise ask the engineer to merge `main` in, because GitHub doesn't tell them
 - it changes nothing in `CLAUDE.md`, `.claude/`, `.github/` or `deploy/`. Otherwise assign the issue to the owner, and say on it
   that the pull request is ready for them to merge
 - it is between 06:30 and 10:30 or between 12:30 and 23:30 UTC, because a merge goes online by itself
   ([why not at other times](../../../docs/lessons/hosting.md)). Otherwise leave it, and the hourly look reminds the coordinator
 
 ```sh
-gh api -X PUT repos/gururafiki/beelive/pulls/60/merge -f merge_method=squash -f sha=<commit>
+gh api -X PUT repos/gururafiki/beelive/pulls/<number>/merge -f merge_method=squash -f sha=<commit>
 ```

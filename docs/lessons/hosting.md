@@ -20,7 +20,7 @@ How to add a lesson: [CLAUDE.md](../../CLAUDE.md#what-we-learned).
 | Website, at "Wait until this version answers" | The image is fine, but the deploy isn't | Its log is in `muffin-deployment`, so ask the owner |
 | Android app, at "try" | The walk on the emulated phone failed | Look at the pictures in the run. The app from before stays the newest |
 | New numbers | A source didn't answer, or a check found a strange number | No hurry, the old numbers stay online. Start it again first |
-| Names such as "npm_and_yarn in /app for …" | Dependabot can't update a package, because Expo decides its version | Nothing |
+| Names such as "npm_and_yarn in /app for …" | Dependabot can't update a package, because Expo decides its version | Nothing. It comes with the next update of Expo |
 
 "Cancelled" isn't red: a newer run took over.
 

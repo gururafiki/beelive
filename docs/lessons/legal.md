@@ -9,7 +9,7 @@ How to add a lesson: [CLAUDE.md](../../CLAUDE.md#what-we-learned).
   them. After a change of the links, ask the owner to click each one.
 - **GetMovely is for personal use, and copying is forbidden.** So its homes only show on the owner's computer and are forgotten
   after a day. They never get into git, a picture or the public app. It allows about 90 requests a minute and 1,500 a day.
-- **A normal import gets into the public app, even if nobody ever sees it.** Load code for the own computer with
+- **A normal import gets into the public app, even if nobody ever sees it.** Code that is only for your own computer needs
   `__DEV__ && require(…)`. The checks search the finished apps for "GetMovely".
 
 ## Licences

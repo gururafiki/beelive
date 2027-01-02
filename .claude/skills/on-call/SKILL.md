@@ -38,7 +38,7 @@ Report to the coordinator, in one line each, only what somebody has to do:
   between 12:30 and 23:30 UTC. Or nothing has happened for two hours. Leave out those whose issue waits for the owner.
 - **Problems:** the website failed twice, or the newest run of a workflow says `failure` or `timed_out`, and nobody works on it
 
-If there is nothing of this, report only "Nothing new". Every other word costs the owner a notification.
+If there is none of this, report only "Nothing new". Every other word costs the owner a notification.
 
 ## Repair
 

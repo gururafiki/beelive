@@ -77,7 +77,7 @@ request without asking. Changes of `CLAUDE.md`, `.claude/`, `.github/` or `deplo
 ## What never happens
 
 - **Nothing private gets out.** This repository is public, with its issues, pull requests and pictures. So no keys, no
-  details about servers, no real adverts of homes, and nothing about the owner's own life. Examples are neutral, such as
+  addresses of servers, no real adverts of homes, and nothing about the owner's own life. Examples are neutral, such as
   Kings Cross. Look at `git status` and add files by name, never all at once.
 - **No program opens Rightmove, Zoopla or OnTheMarket,** also not for a test. They forbid it.
 - **Origin and religion are neutral facts.** No score, no good or bad, and no ready-made button that rules areas out by who

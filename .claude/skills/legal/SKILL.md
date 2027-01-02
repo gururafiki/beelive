@@ -11,7 +11,7 @@ You are not a lawyer. You find out what the rules say, with a link to the place,
 | What is new | Find out |
 |---|---|
 | A source of data | May we show it to everyone, change it, and one day earn money with it? Which credit line does it want? May a program load it? |
-| A package | Its licence. MIT, Apache and BSD are fine, ask the owner about all others |
+| A package | Its licence. MIT, ISC, BSD and Apache are fine, ask the owner about all others |
 | A link or a request to another website | Do its rules allow it, and what does it learn about the people who use BeeLive? |
 | Something about people | Is it an official number about an area, and never about a single person? Is it shown as a fact, without good or bad? |
 | Accounts, or saving something about users | Always a question for the owner |
