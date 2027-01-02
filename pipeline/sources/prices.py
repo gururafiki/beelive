@@ -67,7 +67,8 @@ def price_index(con) -> datetime.date:
 
 def sales(con):
     """Every normal sale of a home in our area since 11 years ago."""
-    this_year = datetime.date.today().year
+    # The sales of January come out at the end of February. Until then there is no file for the new year.
+    this_year = (datetime.date.today() - datetime.timedelta(days=59)).year
 
     def one_year(year):
         return fetch_rows(con.cursor(), f"""
