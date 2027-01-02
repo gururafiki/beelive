@@ -72,6 +72,9 @@
   for example for ethnic groups, ages or bedrooms
 - [ ] Neighborhood pictures that show everything an area has, not only what you wished for, on its page and on the cards:
   woods, water, pubs and station, and its people with their ethnic groups, ages and families
+- [ ] Quick filters on the page with the wishes: White, Asian, Black or Jewish community, each by a minimum share of that group,
+  and little social housing. You can change every limit
+- [ ] One button that opens all matching areas on Rightmove, Zoopla and OnTheMarket. So far each area has its own links
 - [ ] What a bit less or more money buys in an area, in m². So far only for your own budget
 - [ ] All results as a list, with the number behind each missed wish
 - [ ] On a computer: point at the map to see the name of an area and what it misses
