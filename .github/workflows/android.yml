@@ -5,7 +5,7 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths: [app/**]
+    paths: [app/**, "!app/tests/**"]
   workflow_dispatch: # after a change of this file
 
 concurrency:

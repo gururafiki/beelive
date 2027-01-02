@@ -57,11 +57,14 @@ test('from your home to homes for sale', async ({ page }) => {
   const rightmove = new URL((await page.getByRole('link', { name: 'Rightmove' }).getAttribute('href'))!)
   expect(rightmove.hostname).toBe('www.rightmove.co.uk')
   expect(Object.fromEntries(rightmove.searchParams)).toMatchObject({ minBedrooms: '3', maxPrice: '700000', propertyTypes: 'terraced' })
-  await heading(page, /^6 homes for sale now, from £/)
-  await expect(page.getByText('Far below usual')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Example Road/ })).toHaveCount(5)
-  await button(page, 'Show all 6').click()
-  await expect(page.getByRole('link', { name: /Example Road 6/ })).toHaveAttribute('href', 'https://example.org/6')
+  // The list of homes for sale is private, so a website that is online doesn't have it
+  if (!process.env.WEBSITE) {
+    await heading(page, /^6 homes for sale now, from £/)
+    await expect(page.getByText('Far below usual')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Example Road/ })).toHaveCount(5)
+    await button(page, 'Show all 6').click()
+    await expect(page.getByRole('link', { name: /Example Road 6/ })).toHaveAttribute('href', 'https://example.org/6')
+  }
   await page.goBack()
   await heading(page, name)
   expect(problems).toEqual([])
@@ -160,6 +163,7 @@ test('who lives there, as pictures or as pie charts', async ({ page }) => {
 })
 
 test('without the helper on this computer, there are only the links', async ({ page }) => {
+  test.skip(!!process.env.WEBSITE, 'only the developer build looks for the helper')
   await page.route('http://localhost:8000/homes?*', (route) => route.abort())
   await open(page, '/map')
   await page.getByRole('link', { name: /^Open / }).first().click()

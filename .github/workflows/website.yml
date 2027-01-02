@@ -5,7 +5,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [app/**, deploy/**, pipeline/**, tables/**, pyproject.toml, uv.lock, .github/workflows/website.yml]
+    paths: [app/**, "!app/tests/**", deploy/**, pipeline/**, tables/**, pyproject.toml, uv.lock, .github/workflows/website.yml]
   workflow_dispatch:
 
 # A newer version has everything from the one before, so nobody has to wait for that one any more
