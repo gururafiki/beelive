@@ -28,7 +28,7 @@ export function ofArea(choices: Choices, { market, wishes }: Result, area: numbe
   const { places, bedrooms } = choices, has = (one: Wish) => fits(one, value(one, choices.level, market, area)), lost = wishes.filter((wish) => !has(wish)).map(({ id }) => (id.startsWith('to_') ? 'way' : id))
   return {
     home: market.look[area], bedrooms, size: 0, way: value({ id: '', column: `to_${places[0].station}`, must: false }, choices.level, market, area) ?? 120, second: places.length > 1,
-    price: market.price[area] ? pounds(market.price[area]) : '', note: 'usually',
+    price: market.price[area] ? pounds(market.price[area]).replace(' or more', '+') : '', note: 'usually', // the sign is small
     levels: levels(choices, (id) => (lost.includes(id) ? -1 : level(id, ({ key }) => has(wish(id, key, choices))))),
     musts: stars(choices).filter((id) => !lost.includes(id)), focus: 'all', ...more,
   }
