@@ -62,9 +62,11 @@ def test_only_free_tasks_are_free(tasks):
     (["**Claude, question:** Which one?"], "Waits for the owner"),
     (["**Claude, question:** Which one?", "The second"], "Answered by the owner, so go on"),
     (["The second", "**Claude, question:** And the colour?"], "Waits for the owner"),
+    (["**Claude, question:** Which one?", "An agent that forgot its name"], "Waits for the owner"),
 ])
 def test_an_agent_cannot_answer_for_the_owner(tasks, said, step):
-    tasks.answers["issues/8/comments"] = [comment(at + 1, text) for at, text in enumerate(said)]
+    apps = [{"slug": "claude"} if "forgot" in text else None for text in said]
+    tasks.answers["issues/8/comments"] = [comment(at + 1, text, performed_via_github_app=apps[at]) for at, text in enumerate(said)]
     tasks.answers["issues"] = [issue(8, status="In progress", assignees=[OWNER])]
     assert tasks.overview()[0] == step
 

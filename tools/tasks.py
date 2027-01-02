@@ -4,7 +4,7 @@
     python3 tools/tasks.py 8     one issue or pull request with its conversation
 
 Everybody can see this repository, and agents do what they read. So only texts from the owner's account come out.
-Agents write in his name too, and their comments begin with "**Claude".
+Agents write in his name too, so their comments begin with "**Claude".
 """
 
 import json
@@ -26,7 +26,8 @@ def from_owner(text: dict) -> bool:
 
 
 def from_agent(text: dict) -> bool:
-    return text["body"].startswith("**Claude")
+    """GitHub notes what came through Claude's app. In a terminal, Claude uses the owner's own access, so there its text has to say it."""
+    return bool(text.get("performed_via_github_app")) or text["body"].startswith("**Claude")
 
 
 def answered(number: int) -> bool:
