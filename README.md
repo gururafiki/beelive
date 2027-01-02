@@ -6,11 +6,14 @@ You describe your home, your way home and what you would love nearby. A picture 
 Then a map shows which of 1,194 wards and 62 boroughs have it all, and what you would give up in the others. All
 numbers come from open data about prices, commute, schools, crime, noise and people.
 
+**Try it: [beelive.rafiki.guru](https://beelive.rafiki.guru)**
+
 | Folder | Content |
 |---|---|
 | `app/` | The app. The website works, Android and iPhone come next, see [tasks.md](tasks.md) |
 | `pipeline/`, `tables/` | The data, from open sources to the files that the app loads |
 | `tools/` | A simple preview of all filters on a map, to check new data |
+| `deploy/`, `.github/` | How a change gets [online](docs/architecture.md#how-it-gets-online) |
 | `docs/` | How it works, and where the data comes from |
 
 ## Start the app
@@ -32,6 +35,8 @@ npm run check             # types
 npm test                  # the rules behind the search and the picture
 npm run test:screens      # builds the website and walks through it in Chrome, as on a phone and on a computer
 ```
+
+GitHub does the same for every pull request. Once it is merged, the change goes online by itself.
 
 ## Work on the data
 

@@ -9,9 +9,10 @@ shows which wards and boroughs fit, and every area says what you would give up t
 |---|---|---|
 | Backend | A Python pipeline that writes plain files. No database, no API | The data is read-only and a few MB, so the device can filter it instantly |
 | App | Expo for web, Android and iPhone, with MapLibre and free OpenStreetMap maps | One codebase. Only the map, the slider and the drawings need a version for phones and one for the web |
-| Hosting | One small nginx container on Muffin's Oracle VM, as its own stack | HTTPS, domain and monitoring already work there, and it costs nothing extra |
+| Hosting | One small nginx container on Muffin's Oracle VM, as one more service in its stack | HTTPS and the domain already work there, it costs nothing extra, and it is rolled out like Muffin's own parts |
 | Updates | GitHub Actions once a month | Free. If a data check fails, nothing ships and the old data stays live |
 | Coverage | Greater London and 29 districts around the M25 | 62 boroughs and 1,194 wards. The City of London counts as one ward, because most of its wards have no residents to measure |
+| Repository | One for everything: app, data and deployment | App and numbers must fit together, so one pull request changes and checks both |
 | Smallest unit | The census neighbourhood ("LSOA", about 1,700 people, 7,318 of them) | Most sources publish it, and it survives changes to wards and councils |
 | Filters | One file, [metrics.yaml](../pipeline/metrics.yaml), describes them all | A new filter needs no change in the app |
 | Trade-offs | Everything you choose is a wish or a must-have. Areas without a must-have are left out, the others are listed by how many wishes they miss | This is the core of the product, and a number of missed wishes is easier to understand than a score |
@@ -238,8 +239,20 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 
 The monthly update (phase 2) runs the same checks. If one fails, nothing ships and the app keeps its old data.
 
-## Hosting (phase 2)
+## How it gets online
 
-BeeLive becomes its own Docker Swarm stack behind Muffin's Traefik. The only change in Muffin is one DNS line in
-`muffin-deployment`. GitHub gets a key that can only run BeeLive's deploy command. BeeLive stores nothing on the VM, so
-there is nothing to back up.
+```
+pull request → checks → main → image with app and numbers → muffin-deployment → https://beelive.rafiki.guru
+```
+
+- **[Checks](../.github/workflows/checks.yml)** run for every pull request: the numbers, the rules behind the app, a walk
+  through it in Chrome and in Safari's engine, and the image that goes online.
+- **[Website](../.github/workflows/website.yml)** runs for every change in `main`. It builds one image with the app and its
+  numbers, so that they always fit together, and sends the same signal to
+  [muffin-deployment](https://github.com/gururafiki/muffin-deployment) as Muffin's repositories. The server starts the new
+  version before it stops the old one. The run turns green when the new version answers at its address.
+- **The server is never changed by hand.** Address and service are part of `muffin-deployment`. BeeLive stores nothing there,
+  so there is nothing to back up.
+- **To go back,** revert the change with a pull request. A version that doesn't start never replaces the old one.
+
+Is everything fine online? `node deploy/check.mjs https://beelive.rafiki.guru`
