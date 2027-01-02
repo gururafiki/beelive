@@ -1,7 +1,6 @@
 # Review
 
-First read the issue with its plan, and then the pull request: `python3 tools/tasks.py 8`, then the same with 52. Check the
-change against them.
+First read the issue with its plan, and then the pull request. Check the change against them.
 
 ## Important: has to be solved before the merge
 

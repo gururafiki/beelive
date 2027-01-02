@@ -258,8 +258,7 @@ pull request → checks → review → main → image with app and numbers → m
   through it in Chrome and in Safari's engine, the image that goes online, and the files of the apps for phones.
 - **[Merge](../.github/workflows/merge.yml)** puts a pull request into `main` once its review has ended. Claude plans, builds and
   reviews in separate sessions, see [CLAUDE.md](../CLAUDE.md), and none of them may merge. GitHub does it, for exactly the version
-  that was reviewed. Changes of the rules, or of the way online, wait for the owner. Everybody can see this repository, so
-  agents read issues and pull requests through [tools/tasks.py](../tools/tasks.py), which leaves out what others wrote.
+  that was reviewed. Changes of the rules, or of the way online, wait for the owner.
 - **[Website](../.github/workflows/website.yml)** runs for every change in `main`. It builds one image with the app and its
   numbers, so that they always fit together, and sends the same signal to
   [muffin-deployment](https://github.com/gururafiki/muffin-deployment) as Muffin's repositories. The server starts the new
