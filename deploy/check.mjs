@@ -8,9 +8,10 @@ const header = (answer, name) => answer.headers.get(name) ?? ''
 
 if (version) assert.equal((await (await get('/version.txt')).text()).trim(), version, 'another version is online')
 
-const page = await get('/area/E05013884'), html = await page.text()
+const page = await get('/area/E05013884', { accept: 'text/html' }), html = await page.text()
 assert.match(html, /<div id="root">/, 'every address should open the app')
-assert.equal(header(page, 'cache-control'), 'no-cache', 'browsers should ask for a newer version every time')
+assert.match(header(page, 'cache-control'), /no-cache/, 'browsers should ask for a newer version every time')
+assert.doesNotMatch(html, /src="http/, 'the page should load nothing from others, such as the statistics of Cloudflare')
 
 const app = await get(html.match(/src="(\/_expo\/[^"]+\.js)"/)[1])
 assert.match(header(app, 'cache-control'), /immutable/, 'nobody should have to load the same version of the app again')

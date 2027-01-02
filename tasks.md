@@ -49,8 +49,8 @@
 
 **Next, in this order**
 
-- [ ] Website online: Docker image, DNS line, own stack on the VM. Browsers must check the data files for a newer version
-  every time, because app and data belong together
+- [x] Website online at [beelive.rafiki.guru](https://beelive.rafiki.guru), as one more service on Muffin's server. Browsers
+  check every time if the numbers are still the newest, because app and numbers belong together
 - [x] New numbers every month, by GitHub Actions. If a source or a check fails, the old ones stay online
 - [ ] Android: the map for phones, and a file to install, built on GitHub. Check that the pictures of 20 homes open fast
   enough there, because phones draw them piece by piece

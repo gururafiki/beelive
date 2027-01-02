@@ -16,6 +16,9 @@ updates:
       - dependency-name: "@react-native*"
       - dependency-name: "@types/react*"
       - dependency-name: typescript
+      # Its versions are the ones of Node, and the app uses the one in .nvmrc
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /
     schedule: { interval: monthly }

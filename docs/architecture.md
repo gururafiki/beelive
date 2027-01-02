@@ -256,6 +256,8 @@ pull request → checks → main → image with app and numbers → muffin-deplo
   version before it stops the old one. The run turns green when the new version answers at its address.
 - **The server is never changed by hand.** Address and service are part of `muffin-deployment`. BeeLive stores nothing there,
   so there is nothing to back up.
+- **Nobody is counted.** Cloudflare would add its statistics to every page. The pages forbid that in
+  [nginx.conf](../deploy/nginx.conf), and the check below notices it.
 - **To go back,** revert the change with a pull request. A version that doesn't start never replaces the old one.
 
 Is everything fine online? `node deploy/check.mjs https://beelive.rafiki.guru`
