@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useChoices } from '@/choices'
-import { Bars } from '@/components/parts'
+import { Bars, NEW_TAB } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -70,7 +70,7 @@ function Portals({ id, choices, area }: { id: string; choices: Choices; area: nu
   const { level } = choices, [shape, setShape] = useState<Shape>()
   useEffect(() => { loadShape(level, id).then(setShape) }, [])
   return shape && portals(level, area, shape, choices).map(({ name, url }) => (
-    <Link key={name} href={url as `https://${string}`} target="_blank" asChild><Button role="link" className="h-[50px] shrink rounded-2xl px-2" style={{ flexGrow: name.length }}><Text className="text-[15px]">{name}</Text></Button></Link>
+    <Link key={name} href={url as `https://${string}`} {...NEW_TAB} asChild><Button role="link" className="h-[50px] shrink rounded-2xl px-2" style={{ flexGrow: name.length }}><Text className="text-[15px]">{name}</Text></Button></Link>
   ))
 }
 

@@ -22,6 +22,9 @@ import { Text } from './ui/text'
 export const COLUMN = 420
 export const useWide = () => useWindowDimensions().width >= 1024
 
+// For every link to another website. The router hands "target" over to a button by a name that react-native-web doesn't know.
+export const NEW_TAB = { target: '_blank', hrefAttrs: { target: '_blank' } } as const
+
 export const goBack = (otherwise: Href) => (router.canGoBack() ? router.back() : router.replace(otherwise))
 
 // The two areas that you compare. While you choose one of them, only the other one is there.

@@ -3,7 +3,7 @@ import { Link } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NAME } from '@/brand'
-import { PageTitle } from '@/components/parts'
+import { NEW_TAB, PageTitle } from '@/components/parts'
 import { Text } from '@/components/ui/text'
 import { data } from '@/data'
 
@@ -31,5 +31,5 @@ export default function About() {
 }
 
 const Away = ({ to, small, children }: { to: string; small?: boolean; children: string }) => (
-  <Link href={to as `https://${string}`} target="_blank"><Text className={small ? 'text-[14px] leading-[1.25] text-brand underline' : 'font-strong leading-[1.25] text-brand underline'}>{children}</Text></Link>
+  <Link href={to as `https://${string}`} {...NEW_TAB}><Text className={small ? 'text-[14px] leading-[1.25] text-brand underline' : 'font-strong leading-[1.25] text-brand underline'}>{children}</Text></Link>
 )

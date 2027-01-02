@@ -7,6 +7,7 @@ import { data } from '@/data'
 import { cn } from '@/lib/utils'
 import { usualFor, type Choices } from '@/search'
 import { homeWords, pounds } from '@/words'
+import { NEW_TAB } from './parts'
 import { Button } from './ui/button'
 import { Text } from './ui/text'
 
@@ -46,7 +47,7 @@ export function ForSale({ area, choices, room }: { area: number; choices: Choice
       <Text variant="soft" className="mb-1">{homeWords({ ...choices, ages: [] }).name}{price > 0 && `, up to ${pounds(price)}`}</Text>
       {homes.slice(0, all ? undefined : FIRST).map((home) => <Advert key={home.url} {...home} />)}
       {homes.length > FIRST && !all && <Button size="pill" variant="mint" className="my-1 self-start" onPress={() => setAll(true)}><Text>Show all {homes.length}</Text></Button>}
-      <Text variant="soft" className="mt-1.5">{notes.join(' ')} {credits.join(' ')} Found with <Link href={url as `https://${string}`} target="_blank" className="underline">GetMovely</Link>.</Text>
+      <Text variant="soft" className="mt-1.5">{notes.join(' ')} {credits.join(' ')} Found with <Link href={url as `https://${string}`} {...NEW_TAB} className="underline">GetMovely</Link>.</Text>
     </View>
   )
 }
@@ -55,7 +56,7 @@ function Advert({ price, bedrooms, words, m2, address, listed, url, sure, usual,
   const days = listed ? Math.floor((Date.now() - Date.parse(listed)) / 864e5) : undefined, more = price && usual && m2 ? price - usual : undefined, same = more != null && Math.abs(more) <= usual! / 10
   const verdict = odd ? 'Far below usual, maybe only a share or an auction' : more == null ? '' : same ? 'Usual price for this size' : `${pounds(Math.round(Math.abs(more) / 5000) * 5000)} ${more > 0 ? 'more' : 'less'} than usual for this size`
   return (
-    <Link href={url as `https://${string}`} target="_blank" asChild>
+    <Link href={url as `https://${string}`} {...NEW_TAB} asChild>
       <Pressable role="link" className="gap-0.5 border-t border-line py-2">
         <View className="flex-row items-baseline justify-between gap-3">
           <Text className="font-strong leading-[1.25]">{price ? pounds(price) : 'Price on request'}</Text>

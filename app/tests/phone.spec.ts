@@ -277,3 +277,19 @@ test('direct, or with one change', async ({ page }) => {
   await expect(page.getByText('45 min from Kings Cross, direct')).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('links to other websites open in a new tab', async ({ page }) => {
+  const inNewTab = async (link: string | RegExp) => {
+    await expect(page.getByRole('link', { name: link }).first()).toHaveAttribute('target', '_blank')
+    await expect(page.locator('a[href^="http"]:not([target=_blank])')).toHaveCount(0)
+  }
+  await forSale(page)
+  const problems = await open(page, '/prices/E05013884')
+  await inNewTab('Rightmove')
+  await page.goto('/area/E05013884')
+  await button(page, /^Schools/).click()
+  await inNewTab(/Primary School/)
+  await page.goto('/about')
+  await inNewTab('Map: OpenFreeMap')
+  expect(problems).toEqual([])
+})
