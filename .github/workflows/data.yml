@@ -14,6 +14,7 @@ permissions:
 jobs:
   numbers:
     runs-on: ubuntu-latest
+    timeout-minutes: 60 # a source that never answers counts as a failure
     steps:
       - uses: actions/checkout@v7
         with:
