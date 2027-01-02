@@ -437,7 +437,7 @@ def test_places_nearby_make_sense():
 
 
 def test_example_search_gives_a_sensible_shortlist():
-    """The search from tasks.md. The same one is behind the link "Try an example" in the preview."""
+    """The example search from docs/architecture.md. The same one is behind the link "Try an example" in the preview."""
     wards, values = DATA["wards"], DATA["wards"]["values"]
     homes, average = sold(HOUSES, ROOMS[3])["wards"], median(values["primary_results"])
     fits = [
