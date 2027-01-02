@@ -59,6 +59,11 @@
 
 **Later**
 
+- [ ] Way home from an address, such as an office, and not only from a station. Every station in walking distance counts, with
+  the walk to it. With "direct", the time is that of the direct way and its walks, even if a way with a change is faster.
+  A smaller first step: two places with "or", so that one of them is enough
+- [ ] Show the way behind the minutes: the walk to the station, which line or bus from where to where, any change, and the
+  walk at the end. So far the data only has the minutes
 - [ ] Wish pages with the same pictures as the area page: while you move the slider, the 20 people or homes change with it,
   for example for ethnic groups, ages or bedrooms
 - [ ] Neighborhood pictures that show everything an area has, not only what you wished for, on its page and on the cards:
