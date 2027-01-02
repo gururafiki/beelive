@@ -19,7 +19,7 @@ const areas = (id: string[], borough: string[], values: object) => ({ id, name: 
 const text = { name: '', source: 'made_up', unit: 'homes' }
 const FILES: Record<string, object> = {
   'metrics.json': {
-    groups: {}, licences: {}, sources: {},
+    format: 1, groups: {}, licences: {}, sources: {},
     search: { bedrooms: { ...text, rooms: { 2: 3, 3: 4, 4: 6, 5: 8 } }, price: { ...text, unit: 'pounds', good: 'low' }, change: { ...text, unit: 'change', good: 'high' }, sold: { ...text, unit: 'per_year' }, minutes: { ...text, unit: 'minutes', good: 'low' } },
     metrics: { quiet: { ...text, good: 'high' }, crime: { ...text, unit: 'per_1000', good: 'low' }, outstanding_primary: { ...text, at_least: [1, 2] }, degree: { ...text, unit: 'percent' },
       rent: { ...text, unit: 'pounds_per_month', bedrooms: [1, 2, 3] }, price_change_flat: { ...text, unit: 'change', good: 'high', years: [1, 2, 3, 5, 10] } },

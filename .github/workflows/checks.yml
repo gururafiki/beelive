@@ -66,3 +66,23 @@ jobs:
         run: timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" beelive)" = healthy ]; do sleep 1; done'
       - name: The list of homes for sale is only for your own computer
         run: docker exec beelive sh -c '! grep -ril getmovely /usr/share/nginx/html'
+
+  # The files of the apps for Android and iPhone can be made, with the right ids, and without the list of homes for sale.
+  # The real Android app is built once a change is in main, see android.yml.
+  phones:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --no-install
+      - run: grep "com.gururafiki.beelive" android/app/build.gradle ios/BeeLive.xcodeproj/project.pbxproj
+      - run: npx expo export --platform android --platform ios --output-dir phones
+      - run: "! grep -rila getmovely phones" # -a, because these files are not only text

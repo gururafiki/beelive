@@ -6,6 +6,10 @@ import shutil
 from pipeline.common import DIST, TABLES, catalogue, db
 from pipeline.sources.prices import AGES, PRICE_STEP, SIZE_STEP, SIZES_YEARS, TYPES
 
+# How the files are built up. It goes up when an app that is already installed couldn't read them any more, because that app
+# then asks for a newer one. The app has the same number in app/src/data.ts.
+FORMAT = 1
+
 # unit: (multiply by, decimals to keep). More decimals would only look precise.
 UNITS = {
     "homes": (100, 0),  # percent of homes
@@ -73,6 +77,7 @@ def build():
     """).fetchall())
     parts = {part for whole in catalogue()["wholes"].values() for part in whole["parts"]}
     write("metrics.json", catalogue() | {
+        "format": FORMAT,
         "sources": {name: source | {"date": dates[name]} for name, source in catalogue()["sources"].items()},
         "metrics": {name: metric | ({"average": everywhere[name]} if name in parts else {}) for name, metric in catalogue()["metrics"].items()}})
     for level in ("ward", "borough"):

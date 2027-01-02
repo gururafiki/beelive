@@ -1,0 +1,122 @@
+name: Android app
+
+# Every change of the app becomes a file to install: built and signed, tried out on an emulated phone together with the new
+# website, and only then published. https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk is the newest.
+on:
+  push:
+    branches: [main]
+    paths: [app/**]
+  workflow_dispatch: # after a change of this file
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: gradle-
+      - run: npm ci
+        working-directory: app
+      - name: Every version has a higher number than the one before, as long as this file keeps its name
+        run: jq ".expo.android.versionCode = $GITHUB_RUN_NUMBER" app.json > numbered.json && mv numbered.json app.json
+        working-directory: app
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: app
+      # An emulated phone has another processor than real ones, so there are two files. Only the one for real phones is published.
+      # "Legacy packaging" makes it less than half as big to download.
+      - name: Build and sign
+        working-directory: app/android
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEY" | base64 --decode > "$RUNNER_TEMP/beelive.keystore"
+          for processor in x86_64 arm64-v8a; do
+            ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=$processor -Pexpo.useLegacyPackaging=true \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/beelive.keystore" -Pandroid.injected.signing.store.password="$PASSWORD" \
+              -Pandroid.injected.signing.key.alias=beelive -Pandroid.injected.signing.key.password="$PASSWORD"
+            mv app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/$processor.apk"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: "*.apk"
+          retention-days: 1
+
+  # This runs tools made by others. So it has no key, and it can't change anything.
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: app
+      - name: Wait until the website has this change, because the app gets its numbers from there
+        if: github.event_name == 'push'
+        timeout-minutes: 60
+        run: until git fetch --quiet && git merge-base --is-ancestor $GITHUB_SHA "$(curl -fsS https://beelive.rafiki.guru/version.txt)"; do sleep 20; done
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash
+        env:
+          MAESTRO_VERSION: 2.14.0
+      - run: sudo chmod 666 /dev/kvm # otherwise the emulator is far too slow
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        timeout-minutes: 15
+        with:
+          api-level: 33
+          target: google_apis # without Google's parts, the phone breaks down in the middle of the walk
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          script: |
+            adb shell settings put global hide_error_dialogs 1 # "Pixel Launcher isn't responding" would cover the app
+            adb install x86_64.apk
+            ~/.maestro/bin/maestro test --test-output-dir pictures app/tests/phone.yaml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+
+  publish:
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: app
+      - name: Publish the new app, and keep the ten newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv arm64-v8a.apk beelive.apk
+          gh release create "android-$GITHUB_RUN_NUMBER" beelive.apk --latest --target "$GITHUB_SHA" --title "Android app, version $GITHUB_RUN_NUMBER" \
+            --notes "Open beelive.apk on an Android phone. It asks once if your browser may install apps. Your wishes stay when you install a newer version."
+          gh release list --limit 100 --json tagName --jq '.[10:][].tagName' | xargs --no-run-if-empty -n 1 gh release delete --yes --cleanup-tag

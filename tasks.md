@@ -52,8 +52,8 @@
 - [x] Website online at [beelive.rafiki.guru](https://beelive.rafiki.guru), as one more service on Muffin's server. Browsers
   check every time if the numbers are still the newest, because app and numbers belong together
 - [x] New numbers every month, by GitHub Actions. If a source or a check fails, the old ones stay online
-- [ ] Android: the map for phones, and a file to install, built on GitHub. Check that the pictures of 20 homes open fast
-  enough there, because phones draw them piece by piece
+- [x] Android: the map for phones, and [the newest app](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk),
+  built on GitHub. Each drawing is a single picture there, so that the 20 homes of an area open fast
 - [ ] iPhone: the website on the Home Screen, like an app
 - [ ] Some time in 2027, Android phones will only install apps that are registered with Google. Free for up to 50 devices
 

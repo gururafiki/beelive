@@ -20,8 +20,11 @@ function art(name: string, bedrooms = 0, text?: string[], night = false) {
   return (night ? evening(all) : all) + (text ? board(text) : '')
 }
 
-export const wrap = (width: number, height: number, [x, y, w, h]: number[], inside: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMax meet" style="display:block">${inside}</svg>`
+// The drawing stands at the bottom, in the middle. The box gets the shape of the frame, because phones leave out what is beside it.
+export function wrap(width: number, height: number, [x, y, w, h]: number[], inside: string) {
+  const scale = Math.min(width / w, height / h), wide = width / scale, high = height / scale
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x - (wide - w) / 2} ${y - (high - h)} ${wide} ${high}" style="display:block">${inside}</svg>`
+}
 
 // A home, or only its middle part, so that a row of them looks like a terrace
 export function homeIn(name: string, width: number, height: number, middle = false) {

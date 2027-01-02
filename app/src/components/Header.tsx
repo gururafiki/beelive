@@ -1,5 +1,6 @@
 // The Neighborhood picture on top of the screens, with the buttons that float on it
 import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import type { LucideIcon } from 'lucide-react-native'
 import Back from 'lucide-react-native/icons/chevron-left'
 import Clock from 'lucide-react-native/icons/clock'
@@ -69,6 +70,7 @@ export function Header({ width, wide, ready }: { width: number; wide: boolean; r
     <Animated.View className="overflow-hidden" style={{ height: page in SIZES ? size.height + above : 0, transitionProperty: 'height', transitionDuration: still ? 0 : 600, transitionTimingFunction: cubicBezier(0.3, 0.85, 0.3, 1) } as any}>
       <Street picture={picture} width={width} height={size.height + above} ground={size.ground + above} tall={size.tall} least={page === 'area' ? 0.6 : 0.62}
         sun={[size.sun[0] * width, size.sun[1] + above]} late={late} night={night} party={party} onPress={['home', 'way'].includes(page) ? undefined : (wish) => press.current(wish)} />
+      <StatusBar style={(night || late > 1) && page in SIZES ? 'light' : 'dark'} />
       {page in SIZES && <View className="absolute inset-x-5 h-11 flex-row items-center justify-between" style={{ top: wide ? 18 : above + 10 }}>
         <View className="flex-row items-center gap-3">
           {!['home', 'panel'].includes(page) && <Button variant="white" size="round" aria-label="Back" onPress={() => goBack('/')}><Icon as={Back} strokeWidth={2.4} className="size-6" /></Button>}

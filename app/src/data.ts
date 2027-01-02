@@ -42,6 +42,7 @@ export type Metric = {
 export type Source = { name: string; url: string; licences: string[]; credit: string; date: string }
 
 export type Catalogue = {
+  format: number
   groups: Record<string, { name: string; about: string; more?: string }>
   licences: Record<string, { name: string; url: string }>
   sources: Record<string, Source>
@@ -92,12 +93,18 @@ export type Changes = 'one_change' | 'direct'
 type Minutes = Record<Level, Numbers>
 export const minutes: Record<string, Minutes & Record<Changes, Minutes>> = {}
 
+// How the files are built up, as in pipeline/build.py. An installed app that is older can't read them.
+const FORMAT = 1
+export class TooOld extends Error {}
+
 // Everything is loaded before the first screen, so the rest of the app can simply use `data`.
 export let data: Data
 
 // The website has the files next to the app. Phones get them from there.
+const WEBSITE = process.env.EXPO_PUBLIC_WEBSITE ?? (process.env.EXPO_OS === 'web' ? '' : 'https://beelive.rafiki.guru')
+export const website = (path: string) => `${WEBSITE}/${path}`
 const fromWeb = async (name: string) => {
-  const answer = await fetch(`${process.env.EXPO_PUBLIC_WEBSITE ?? ''}/data/${name}`)
+  const answer = await fetch(website(`data/${name}`))
   if (!answer.ok) throw new Error(`${name}: ${answer.status}`)
   return answer.json()
 }
@@ -107,6 +114,7 @@ export async function load(from = fromWeb) {
   read = from
   const files = ['metrics.json', 'wards.json', 'boroughs.json', 'sold_homes.json', 'stations.json']
   const [catalogue, wards, boroughs, homes, stations] = await Promise.all(files.map((file) => read(file)))
+  if (catalogue.format !== FORMAT) throw new TooOld(`The numbers have format ${catalogue.format}, this app reads ${FORMAT}`)
   data = { catalogue, wards, boroughs, homes, stations }
 }
 

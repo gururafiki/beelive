@@ -6,11 +6,12 @@ You describe your home, your way home and what you would love nearby. A picture 
 Then a map shows which of 1,194 wards and 62 boroughs have it all, and what you would give up in the others. All
 numbers come from open data about prices, commute, schools, crime, noise and people.
 
-**Try it: [beelive.rafiki.guru](https://beelive.rafiki.guru)**
+**Try it: [beelive.rafiki.guru](https://beelive.rafiki.guru)**, or
+[get the app for Android](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk)
 
 | Folder | Content |
 |---|---|
-| `app/` | The app. The website works, Android and iPhone come next, see [tasks.md](tasks.md) |
+| `app/` | The app: one code for the website and for phones |
 | `pipeline/`, `tables/` | The data, from open sources to the files that the app loads |
 | `tools/` | A simple preview of all filters on a map, to check new data |
 | `deploy/`, `.github/` | How a change gets [online](docs/architecture.md#how-it-gets-online) |

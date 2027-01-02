@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import Plus from 'lucide-react-native/icons/plus'
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
+import { NAME } from '@/brand'
 import { setPlace, useChoices } from '@/choices'
 import { Bedrooms, Details, Kinds, Price, Times } from '@/components/HomeForm'
 import { Foot, Screen, useWide } from '@/components/parts'
@@ -63,4 +64,4 @@ function Everything() {
   )
 }
 
-const Sources = () => <Pressable role="link" onPress={() => router.push('/about')} className="min-h-11 justify-center border-t border-line"><Text variant="soft" className="underline">Where the numbers come from</Text></Pressable>
+const Sources = () => <Pressable role="link" onPress={() => router.push('/about')} className="min-h-11 justify-center border-t border-line"><Text variant="soft" className="underline">{Platform.OS === 'web' ? `Sources, and ${NAME} on your phone` : 'Where the numbers come from'}</Text></Pressable>

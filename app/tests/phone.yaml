@@ -1,0 +1,63 @@
+# The way through the real app on an emulated phone, with Maestro. It takes a picture of every screen.
+appId: com.gururafiki.beelive
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Your home"
+    timeout: 60000
+- takeScreenshot: 01-home
+- tapOn: "Terraced"
+- tapOn: "3+"
+- takeScreenshot: 02-home-chosen
+- tapOn: "Next"
+- extendedWaitUntil:
+    visible: "Your way home"
+    timeout: 10000
+- takeScreenshot: 03-way
+- tapOn: "Next"
+- takeScreenshot: 04-add
+- tapOn: "Park nearby"
+- tapOn: "Quiet streets"
+- takeScreenshot: 05-add-chosen
+- tapOn: "Adjust"
+- takeScreenshot: 06-wish
+- tapOn: "Done"
+- tapOn: "Next"
+- takeScreenshot: 07-list
+- tapOn: "Show them"
+- extendedWaitUntil:
+    visible: "Zoom in"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 08-map
+- tapOn:
+    text: "Open .*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 09-area
+- scrollUntilVisible:
+    element: "Homes in the area"
+    centerElement: true
+- tapOn: "Homes in the area"
+- extendedWaitUntil:
+    visible: "Types of homes"
+    timeout: 10000
+- takeScreenshot: 10-area-homes
+- tapOn: "Prices and homes"
+- extendedWaitUntil:
+    visible: "Rightmove"
+    timeout: 10000
+- takeScreenshot: 11-prices
+- back
+- takeScreenshot: 12-back
+- openLink: beelive:///compare/E05013884?with=E05009317
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 13-compare
+- openLink: beelive:///about
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 14-about

@@ -278,6 +278,20 @@ test('direct, or with one change', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('no internet, and an app that is too old for the newest numbers', async ({ page }) => {
+  await page.route('**/data/metrics.json', (route) => route.abort())
+  await open(page, '/')
+  await heading(page, 'The numbers didn’t arrive')
+  await page.unroute('**/data/metrics.json')
+  await button(page, 'Try again').click()
+  await heading(page, 'Your home')
+
+  await page.route('**/data/metrics.json', async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), format: 99 } }))
+  await page.reload()
+  await heading(page, /^There is a newer/)
+  await expect(button(page, 'Get the new one')).toBeVisible()
+})
+
 test('links to other websites open in a new tab', async ({ page }) => {
   const inNewTab = async (link: string | RegExp) => {
     await expect(page.getByRole('link', { name: link }).first()).toHaveAttribute('target', '_blank')

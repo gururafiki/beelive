@@ -87,7 +87,7 @@ possible" works that way.
 | `src/names.ts` | Finds stations and areas by what you type. An area also by its borough, its postcode or a station nearby |
 | `src/colours.ts` | The colours of the map: how well areas fit, or the steps of a number |
 | `src/wishes.ts`, `src/words.ts` | Names, icons and drawings of the wishes, and everything the app says about a number |
-| `src/brand.ts` | The name and the logo. The name is also in `app.json` and `public/manifest.json` |
+| `src/brand.ts` | The name and the logo. The name is also in `app.json` and `public/manifest.json`. `npm run icons` draws the icons from the logo |
 | `public/` | Files that are copied as they are. `data` is a link to `dist/`, so the app always shows the newest build |
 
 Everything that isn't special to BeeLive comes from ready-made packages: Expo Router for the screens, Tailwind CSS
@@ -97,6 +97,10 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
 - **The street** is a list of drawings, each with a place, a size and a layer. A choice makes a new list, and what was
   there before glides to its new place. The same rules draw the street you wish for, the one of an area with what it
   really has, and the small ones on the cards. Something an area misses is grey and dashed.
+- **Website and phone app** are the same code. Files with two versions, such as `AreaMap.tsx` for phones and `AreaMap.web.tsx` for
+  browsers, share the rest in a third one. The phone app gets its numbers from the website. If it is too old for them (`FORMAT`
+  in `pipeline/build.py` and `src/data.ts`), it asks for a newer version. A phone would build a drawing from
+  hundreds of parts, one by one. So there, `Drawing.tsx` turns each drawing into a single picture.
 - **Phone and computer.** On a phone, every question has its own screen. From a width of 1,024 pixels on, all questions are
   in one column next to the map.
 - **New filters** appear by themselves, in their section and with a flag in the street. For a drawing of its own, add the
@@ -249,11 +253,14 @@ pull request → checks → main → image with app and numbers → muffin-deplo
 ```
 
 - **[Checks](../.github/workflows/checks.yml)** run for every pull request: the numbers, the rules behind the app, a walk
-  through it in Chrome and in Safari's engine, and the image that goes online.
+  through it in Chrome and in Safari's engine, the image that goes online, and the files of the apps for phones.
 - **[Website](../.github/workflows/website.yml)** runs for every change in `main`. It builds one image with the app and its
   numbers, so that they always fit together, and sends the same signal to
   [muffin-deployment](https://github.com/gururafiki/muffin-deployment) as Muffin's repositories. The server starts the new
   version before it stops the old one. The run turns green when the new version answers at its address.
+- **[Android app](../.github/workflows/android.yml)** runs for every change of `app/` in `main`. It builds and signs the app, waits for
+  the website, walks through the app on an emulated phone, and only then publishes it. The newest one is always at
+  [releases/latest/download/beelive.apk](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk).
 - **The server is never changed by hand.** Address and service are part of `muffin-deployment`. BeeLive stores nothing there,
   so there is nothing to back up.
 - **Nobody is counted.** Cloudflare would add its statistics to every page. The pages forbid that in
