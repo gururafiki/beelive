@@ -48,7 +48,7 @@ export function Places({ choices, wide, open, pair }: { choices: Choices; wide: 
   return (
     <View className="flex-1">
       <AreaMap level={level} colours={colours} fit={fit} from={places[0].station} picked={picked} onPick={pick} pins={[...new Set([...picked, ...cards.slice(0, 15)])].map((area) => ({ area, home: market.look[area] }))}
-        space={wide ? { top: 150, bottom: 340, left: 60, right: 60 } : { top: top + tall + 79, bottom: above + 72, left: 45, right: 45 }} buttons={wide ? { right: 24, top: 86 } : { right: 16, bottom: above + 8 }} />
+        space={wide ? { top: tall + 91, bottom: above + 28, left: 60, right: 60 } : { top: top + tall + 79, bottom: above + 72, left: 45, right: 45 }} buttons={wide ? { right: 24, top: 86 } : { right: 16, bottom: above + 8 }} />
       <View onLayout={({ nativeEvent }) => setTall(nativeEvent.layout.height)} className={cn('absolute gap-1.5 rounded-[22px] bg-white shadow-[0_6px_20px_#1e2f331f]', wide ? 'left-6 top-[22px] w-[340px] px-[22px] py-3' : 'inset-x-4 p-2')} style={wide ? undefined : { top: top + 10 }}>
         <View className="flex-row items-center gap-2.5">
           {!wide && <Button variant="mint" size="round" aria-label="Back" onPress={() => goBack('/list')}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>}
