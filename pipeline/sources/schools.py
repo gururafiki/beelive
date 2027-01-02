@@ -5,6 +5,8 @@ There is no open data on catchment areas, so we look at what is close, in a stra
 
 import datetime
 import json
+import subprocess
+from pathlib import Path
 
 from pipeline.common import TABLES, fetch, homes_near, homes_with, save
 
@@ -61,10 +63,19 @@ def run(con):
     return "school year 2025/26"
 
 
+def register() -> Path:
+    """The newest list of all schools. There is one for each day, but not around holidays."""
+    for days in range(1, 8):
+        day = datetime.date.today() - datetime.timedelta(days=days)
+        try:
+            return fetch(REGISTER.format(day=day), "schools/register.csv", max_age_days=20)
+        except subprocess.CalledProcessError:
+            print(f"  there is no list for {day:%d %B}", flush=True)
+    raise FileNotFoundError("No list of schools for the last seven days")
+
+
 def school_list(con):
     """All open schools in England, and the state schools that children can join by age 11 with one row per phase."""
-    yesterday = datetime.date.today() - datetime.timedelta(days=1)
-    register = fetch(REGISTER.format(day=yesterday), "schools/register.csv", max_age_days=20)
     key_stage_2 = fetch(RESULTS.format(id=KEY_STAGE_2), "schools/ks2.csv.gz", max_age_days=20)
     gcse = fetch(RESULTS.format(id=GCSE), "schools/gcse.csv.gz", max_age_days=20)
     page = json.loads(fetch(OFSTED, "schools/ofsted.json", max_age_days=20).read_text())
@@ -111,7 +122,7 @@ def school_list(con):
                "EstablishmentTypeGroup (name)" = 'Independent schools' AS private,
                coalesce("AdmissionsPolicy (name)" = 'Selective', false) AS selective,
                coalesce(phase = 'Nursery' OR "NurseryProvision (name)" = 'Has Nursery Classes', false) AS nursery
-        FROM read_csv('{register}', all_varchar = true, encoding = 'windows-1252')
+        FROM read_csv('{register()}', all_varchar = true, encoding = 'windows-1252')
         WHERE "EstablishmentStatus (name)" LIKE 'Open%' AND Easting <> '';
 
         CREATE TABLE school AS

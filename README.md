@@ -45,7 +45,7 @@ uv run beelive preview    # all filters on a map, with every number of an area
 uv run pytest             # check the data
 ```
 
-Refresh the data (each source downloads what it needs into `data/`):
+GitHub loads new numbers by itself on the 12th of every month. By hand, each source downloads what it needs into `data/`:
 
 ```sh
 # changes every month, about 5 minutes

@@ -237,7 +237,10 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | Homes for sale | Once, by hand: agents' own websites, and homes whose postcode we know, see [data sources](data-sources.md#homes-for-sale) |
 | Everything | Every area has a number, or the catalogue says why not, and it is in a sensible range |
 
-The monthly update (phase 2) runs the same checks. If one fails, nothing ships and the app keeps its old data.
+**New numbers every month.** On the 12th, [GitHub](../.github/workflows/data.yml) loads the sources that change, runs the same
+checks and puts the new tables into `main`. From there they go online like every other change. If a source doesn't answer or
+a check fails, nothing changes, and GitHub sends an email. The job has the only key that may write to `main` without a pull
+request.
 
 ## How it gets online
 

@@ -51,7 +51,7 @@
 
 - [ ] Website online: Docker image, DNS line, own stack on the VM. Browsers must check the data files for a newer version
   every time, because app and data belong together
-- [ ] Monthly refresh on GitHub Actions
+- [x] New numbers every month, by GitHub Actions. If a source or a check fails, the old ones stay online
 - [ ] Android: the map for phones, and a file to install, built on GitHub. Check that the pictures of 20 homes open fast
   enough there, because phones draw them piece by piece
 - [ ] iPhone: the website on the Home Screen, like an app
