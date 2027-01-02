@@ -124,6 +124,7 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
   instead. Changes have two colours that meet at zero.
 - **Compare** any two areas or boroughs. You choose each by name or on the map. Both are in the address, so "back" and
   links work.
+- **Left out to keep it simple:** more than two stations, and trips over 90 minutes. The preview has both.
 - **Homes for sale** are only in the developer version, and only while `beelive homes` runs. The normal build doesn't even
   have the code for it.
 - **Your choices** stay on your device. There are no accounts. Only the map in the background is loaded from somewhere else. If
@@ -242,6 +243,12 @@ A ward without a figure of its own shows the one of its borough, and the app mar
 | Sizes | The English Housing Survey: sold flats and houses must have its average size, within 10% |
 | Homes for sale | Once, by hand: agents' own websites, and homes whose postcode we know, see [data sources](data-sources.md#homes-for-sale) |
 | Everything | Every area has a number, or the catalogue says why not, and it is in a sensible range |
+
+**The example search.** The tests of data and app use the same one, and it is behind the link "Try an example" in the preview.
+Somebody wants a house with 3 or more bedrooms for up to £700,000, where prices don't fall. It should be at most 45 minutes
+from Kings Cross by public transport, with an outstanding primary school nearby and good results in general, in quiet streets
+and close to a park. The budget and the way home are must-haves. 90 wards have both, 13 of them fit all 7 wishes, and 29 miss
+one.
 
 **New numbers every month.** On the 12th, [GitHub](../.github/workflows/data.yml) loads the sources that change, runs the same
 checks and puts the new tables into `main`. From there they go online like every other change. If a source doesn't answer or

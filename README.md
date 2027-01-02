@@ -16,7 +16,8 @@ On an iPhone, put the website on your Home Screen.
 | `pipeline/`, `tables/` | The data, from open sources to the files that the app loads |
 | `tools/` | A simple preview of all filters on a map, to check new data |
 | `deploy/`, `.github/` | How a change gets [online](docs/architecture.md#how-it-gets-online) |
-| `docs/` | How it works, and where the data comes from |
+| `docs/` | How it works, where the data comes from, and what we learned |
+| `CLAUDE.md`, `.claude/` | How agents plan, build and review a change |
 
 ## Start the app
 
@@ -77,4 +78,5 @@ The homes come from GetMovely and are for your own use only, see [homes for sale
 
 - [How it works](docs/architecture.md), including how to add a filter
 - [Data sources](docs/data-sources.md), their limits and what is missing
-- [Tasks](tasks.md)
+- [Lessons](docs/lessons), what we learned about the app, data, design, hosting and law
+- [Tasks](https://github.com/gururafiki/beelive/issues). Agents work on them by [these rules](CLAUDE.md), and the owner decides
