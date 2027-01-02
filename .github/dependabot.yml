@@ -1,0 +1,33 @@
+# Once a month, one pull request with all small updates for each kind of package. Updates for security come at once.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule: { interval: monthly }
+    groups: { small: { update-types: [minor, patch] } }
+    # Expo decides which versions of these work together, so they move with it: npx expo install --fix
+    ignore:
+      - dependency-name: expo
+      - dependency-name: expo-*
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-*
+      - dependency-name: "@react-native*"
+      - dependency-name: "@types/react*"
+      - dependency-name: typescript
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: monthly }
+    groups: { small: { update-types: [minor, patch] } }
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: { interval: monthly }
+    # Only every second version of Node gets updates for years, and Dependabot doesn't know which
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ["*"] } }

@@ -1,0 +1,16 @@
+# Only what the image needs, so that no private file of this computer gets in
+*
+!pyproject.toml
+!uv.lock
+!pipeline
+!tables
+!app
+!deploy/nginx.conf
+pipeline/tests
+**/__pycache__
+app/.expo
+app/dist
+app/node_modules
+app/public/data
+app/public/maplibre-gl-worker.mjs
+app/test-results

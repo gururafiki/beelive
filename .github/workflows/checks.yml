@@ -1,0 +1,68 @@
+name: Checks
+
+# Nothing goes into main without these. They run for every change, because GitHub would wait forever for a check that is
+# left out.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The numbers, the rules behind the search and the pictures, and a walk through the app in Chrome and in Safari's engine
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run ruff check pipeline
+      - run: uv run beelive build
+      - run: uv run pytest
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run check
+        working-directory: app
+      - run: npm test
+        working-directory: app
+      - run: npx playwright install --with-deps webkit
+        working-directory: app
+      - run: npx playwright test
+        working-directory: app
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: pictures
+          path: app/test-results
+
+  # The image that goes online, on the same kind of processor as the server
+  image:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile
+          build-args: VERSION=${{ github.sha }}
+          tags: beelive
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: docker run --detach --name beelive --publish 8080:80 beelive
+      - run: node deploy/check.mjs http://localhost:8080 ${{ github.sha }}
+      - name: The image says that it is healthy
+        run: timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" beelive)" = healthy ]; do sleep 1; done'
+      - name: The list of homes for sale is only for your own computer
+        run: docker exec beelive sh -c '! grep -ril getmovely /usr/share/nginx/html'
