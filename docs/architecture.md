@@ -265,6 +265,8 @@ pull request → checks → main → image with app and numbers → muffin-deplo
   [releases/latest/download/beelive.apk](https://github.com/gururafiki/beelive/releases/latest/download/beelive.apk).
 - **The server is never changed by hand.** Address and service are part of `muffin-deployment`. BeeLive stores nothing there,
   so there is nothing to back up.
+- **Keys only work in `main`.** They are in the environment `live`, and no other branch may use it. So a trial on another branch
+  can't publish or sign anything.
 - **Nobody is counted.** Cloudflare would add its statistics to every page. The pages forbid that in
   [nginx.conf](../deploy/nginx.conf), and the check below notices it.
 - **To go back,** revert the change with a pull request. A version that doesn't start never replaces the old one.

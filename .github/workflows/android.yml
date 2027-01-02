@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   build:
+    environment: live # its keys only work in main, so that no other branch can use them
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
