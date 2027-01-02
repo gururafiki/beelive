@@ -38,8 +38,9 @@ jobs:
           restore-keys: gradle-
       - run: npm ci
         working-directory: app
+      # Phones refuse a lower number than the one they have. The first 10 numbers belong to trials that are on phones already.
       - name: Every version has a higher number than the one before, as long as this file keeps its name
-        run: jq ".expo.android.versionCode = $GITHUB_RUN_NUMBER" app.json > numbered.json && mv numbered.json app.json
+        run: jq ".expo.android.versionCode = $GITHUB_RUN_NUMBER + 10" app.json > numbered.json && mv numbered.json app.json
         working-directory: app
       - run: npx expo prebuild --platform android --no-install
         working-directory: app
@@ -117,6 +118,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           mv arm64-v8a.apk beelive.apk
-          gh release create "android-$GITHUB_RUN_NUMBER" beelive.apk --latest --target "$GITHUB_SHA" --title "Android app, version $GITHUB_RUN_NUMBER" \
+          version=$((GITHUB_RUN_NUMBER + 10)) # the same as in the file
+          gh release create "android-$version" beelive.apk --latest --target "$GITHUB_SHA" --title "Android app, version $version" \
             --notes "Open beelive.apk on an Android phone. It asks once if your browser may install apps. Your wishes stay when you install a newer version."
           gh release list --limit 100 --json tagName --jq '.[10:][].tagName' | xargs --no-run-if-empty -n 1 gh release delete --yes --cleanup-tag
