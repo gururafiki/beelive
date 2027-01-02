@@ -54,7 +54,8 @@
 - [ ] Monthly refresh on GitHub Actions
 - [ ] Android: the map for phones, and a file to install, built on GitHub. Check that the pictures of 20 homes open fast
   enough there, because phones draw them piece by piece
-- [ ] iPhone
+- [ ] iPhone: the website on the Home Screen, like an app
+- [ ] Some time in 2027, Android phones will only install apps that are registered with Google. Free for up to 50 devices
 
 **Later**
 
@@ -70,7 +71,6 @@
 - [ ] Find an area by its name on the map and open its page. So far you can only search for one to compare it
 - [ ] A minimum price
 - [ ] Two people, one street
-- [ ] Think again about name and logo
 
 Left out to keep the app simple, the preview has them: home details as "nice to have" ("Edwardian, if possible"), more than
 two stations, and trips over 90 minutes.
@@ -91,8 +91,50 @@ two stations, and trips over 90 minutes.
 
 ## Phase 5: Community
 
-- [ ] Accounts, saved searches, reviews of areas
-- [ ] Mode for renters, app store release
+- [ ] Saved searches on all your devices, and reviews of areas. Both need the sign-in from phase 6
+- [ ] Mode for renters
+
+## Phase 6: Open to everyone
+
+Phase 2 puts BeeLive online on Muffin's server, which is enough for personal use. Before a real launch:
+
+**A home of its own**
+
+- [ ] A separate deployment repository, with its own server and its own domain, so that BeeLive shares nothing with Muffin
+- [ ] Split this repository into several, like Muffin: app, data and deployment
+
+**Sign-in and database**
+
+- [ ] Sign-in in the same way as in Muffin, with Supabase
+- [ ] Move the data to PostgreSQL with Supabase, which then handles both sign-in and data. Compare the speed before and
+  after: today all numbers are on the device, so every change of a wish shows at once
+
+**Stores**
+
+- [ ] Google Play: developer account ($25 once), page with pictures, form about data safety, test group, release from GitHub
+- [ ] App Store: Apple's developer account ($99 a year), iPhone app built on GitHub, TestFlight, page with pictures, review
+- [ ] What both stores ask for: a privacy policy, and a way to delete your account inside the app
+
+**Security**
+
+- [ ] Review of app, server, workflows and keys, and everything it finds fixed
+- [ ] Security headers, limits for requests, and rules on every table, so that people only reach their own data
+- [ ] Backups, with one restored as a test. Monitoring, and a message when the website is down
+
+**Licences and law**
+
+- [ ] A licence for our own code. So far there is none, so nobody else may use it
+- [ ] Go through the [licence of every source](docs/data-sources.md#licences) again. The Greater London Authority names none
+  for its planning data, so ask them, and check the one of the rail timetable
+- [ ] The map in the background comes from OpenFreeMap, which is free but promises nothing. Choose one that we can rely on
+- [ ] Privacy policy, terms of use and contact. Check if we have to register with the data protection office (ICO)
+- [ ] Name and logo: think again, and check that nobody else owns them
+
+**Polish**
+
+- [ ] Clean up: the old preview, leftovers in the code, old branches
+- [ ] Try it with people who don't know BeeLive, with a screen reader, on old phones and with a slow connection
+- [ ] First visit: say in a few words what BeeLive does. A way to ask for help and to report a mistake
 
 ## The example search
 
