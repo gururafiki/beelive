@@ -1,6 +1,6 @@
 // On a computer, all questions and the map are on one page.
 import { expect, test } from '@playwright/test'
-import { button, forSale, heading, number, open, read, tapPicture } from './walk.ts'
+import { button, forSale, heading, inPicture, number, open, read } from './walk.ts'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -46,7 +46,7 @@ test('a tap on the map or a card changes the area, and you stay at the same topi
   const next = async (place: typeof pin) => { const name = (await place.getAttribute('aria-label'))!.replace('Open ', ''); await place.click(); return name }
   await card.first().click()
   await heading(page, /^Everything about/)
-  await tapPicture(page)
+  for (const thing of await inPicture(page).all()) await thing.dispatchEvent('click')
   await expect(page).toHaveURL(/\/area\//)
   await button(page, /^Schools/).click()
   await button(page, /^Origin and religion/).click()
