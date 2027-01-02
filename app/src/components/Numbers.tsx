@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { below, column, metric, rank, step } from '@/search'
 import { amount, counts, explain, TYPES } from '@/words'
 import { Groups } from './Groups'
-import { Actions, Fold, useKept } from './parts'
+import { Actions, Fold, NEW_TAB, useKept } from './parts'
 import { Button } from './ui/button'
 import { Text } from './ui/text'
 import { Wholes } from './Whole'
@@ -75,7 +75,7 @@ function Schools({ area, phase }: { area: number; phase: keyof typeof PHASES }) 
       <Text className="font-strong text-[16px] leading-[1.25]">{title}</Text>
       <Text variant="soft" className="mb-1">{!list ? 'Looking for schools …' : near.length ? `${about}. The average school has ${known[known.length >> 1]}${unit}.` : 'None that is close to many homes here.'}</Text>
       {near.slice(0, all ? undefined : FIRST).map((school) => (
-        <Link key={school.urn} href={`https://reports.ofsted.gov.uk/provider/ELS/${school.urn}`} target="_blank" asChild>
+        <Link key={school.urn} href={`https://reports.ofsted.gov.uk/provider/ELS/${school.urn}`} {...NEW_TAB} asChild>
           <Pressable role="link" className="min-h-11 flex-row items-center justify-between gap-3 border-t border-line py-1.5">
             <View className="shrink">
               <Text className="text-[16px] leading-[1.2] underline decoration-line">{school.name}</Text>
