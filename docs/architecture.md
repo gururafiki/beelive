@@ -103,6 +103,9 @@ choices, React Native SVG and Reanimated for the picture, MapLibre with OpenFree
 - **All numbers of an area** are on its page, in closed sections. A number is green if it is among the best quarter of all
   wards, and orange among the worst. Facts such as origin have no colour. From there, a number can become a wish or colour the
   map.
+- **The next area opens where you were reading.** All areas share one remembered place, see `Screen` in `parts.tsx`. It is the
+  topic at the top, not the distance, because lists such as the schools differ in length. Open sections and a chosen group
+  stay as well, and on a computer a tap on the map only changes the area of the page that is open.
 - **Numbers that make a whole**, such as ages, religions or types of homes, are one picture for each topic: 20 people or homes,
   mixed as they are in the area, or a pie chart. The exact shares stand below, next to those of all areas together. Groups
   differ by more than their colour, for example by clothes, front doors or landmarks. Apart from ethnic groups, what

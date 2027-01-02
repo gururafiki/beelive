@@ -15,7 +15,8 @@ type Answer = { homes?: Home[]; lost: number; complete: boolean; url: string; cr
 
 const FIRST = 5
 
-export function ForSale({ area, choices }: { area: number; choices: Choices }) {
+// The list keeps its "room" while it loads. So if you were reading it, you are at the start of the next one.
+export function ForSale({ area, choices, room }: { area: number; choices: Choices; room: number }) {
   const { types, bedrooms, price, size, ages } = choices, [answer, setAnswer] = useState<Answer | 'off'>(), [all, setAll] = useState(false), [tries, setTries] = useState(0)
   const query = `${new URLSearchParams([['ward', data.wards.id[area]], ...types.map((type) => ['type', type]), ...(bedrooms ? [['bedrooms', `${bedrooms}`]] : []), ...(price ? [['price_to', `${price}`]] : [])])}`
   useEffect(() => {
@@ -25,7 +26,7 @@ export function ForSale({ area, choices }: { area: number; choices: Choices }) {
     return () => { gone = true }
   }, [query, tries])
 
-  if (!answer) return <Text variant="soft">Looking for homes …</Text>
+  if (!answer) return <View style={{ minHeight: room }}><Text variant="soft">Looking for homes …</Text></View>
   if (answer === 'off' || !answer.homes) return (
     <View className="gap-2">
       <Text variant="soft">{answer === 'off' ? 'To see homes for sale here, run “uv run beelive homes” in the folder of the project.' : `GetMovely, our source for homes, ${answer.problem}.`}</Text>

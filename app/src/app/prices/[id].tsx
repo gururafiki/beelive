@@ -1,18 +1,18 @@
 // What homes like yours cost in an area: over the years, for your money, and on sale now
-import { Link, useLocalSearchParams } from 'expo-router'
+import { Link, router, useLocalSearchParams } from 'expo-router'
 import Left from 'lucide-react-native/icons/chevron-left'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useChoices } from '@/choices'
-import { Bars, goBack } from '@/components/parts'
+import { Bars } from '@/components/parts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { data, find, loadShape } from '@/data'
 import { cn } from '@/lib/utils'
 import { portals, type Shape } from '@/portals'
-import { market, soldIn } from '@/search'
+import { market, soldIn, type Choices } from '@/search'
 import { Drawing } from '@/street/Drawing'
 import { drawings, homeIn } from '@/street/svg'
 import { pounds, short, soldHere, years } from '@/words'
@@ -25,8 +25,7 @@ const AGO = [10, 5, 3, 2, 1, 0], SIZES = ['under 70', '70–89', '90–109', '11
 
 export default function Prices() {
   const { id } = useLocalSearchParams<{ id: string }>(), own = useChoices(), { level, area } = find(id, own.level), choices = { ...own, level }, { price, look, sold } = market(choices)
-  const now = price[area], { top, bottom } = useSafeAreaInsets(), [shape, setShape] = useState<Shape>(), { name, district } = data[level]
-  useEffect(() => { loadShape(level, id).then(setShape) }, [level, id])
+  const now = price[area], { top, bottom } = useSafeAreaInsets(), [room, setRoom] = useState(0), { name, district } = data[level]
 
   // What your money buys: the sizes of homes that cost about as much as you want to pay
   const around = (money: number) => {
@@ -41,8 +40,8 @@ export default function Prices() {
       {now ? <Growing home={look[area]} now={now} changes={AGO.map((n) => (n ? market({ ...choices, years: n }).change[area]! : 0))} place={name[area]} /> : (
         <View className="gap-1 px-5" style={{ paddingTop: top + 70 }}><Text variant="title">Few sales</Text><Text variant="body">Fewer than 4 homes like yours are sold in {name[area]} in a year, so we can’t say what they cost.</Text></View>
       )}
-      <Button variant={now ? 'white' : 'mint'} size="round" aria-label="Back" onPress={() => goBack(`/area/${id}`)} className="absolute left-5" style={{ top: top + 10 }}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>
-      <ScrollView className="flex-1" contentContainerClassName="gap-3.5 px-5 pb-4 pt-3" showsVerticalScrollIndicator={false}>
+      <Button variant={now ? 'white' : 'mint'} size="round" aria-label="Back" onPress={() => router.dismissTo(`/area/${id}`)} className="absolute left-5" style={{ top: top + 10 }}><Icon as={Left} strokeWidth={2.4} className="size-6" /></Button>
+      <ScrollView onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.height)} className="flex-1" contentContainerClassName="gap-3.5 px-5 pb-4 pt-3" showsVerticalScrollIndicator={false}>
         {(enough || choices.price > 0) && <View className="rounded-[20px] bg-mint px-4 py-3">
           <Text variant="head">What your money buys</Text>
           <Text variant="body" className="mt-0.5">{enough ? `${yours && !yours.enough ? `Hardly any homes here cost ${pounds(choices.price)}. ` : ''}Around ${pounds(money)}, homes here usually have ${SIZES[usual].replace('–', ' to ').replace('150+', '150 or more')} m².` : 'Too few homes were sold here at your price.'}</Text>
@@ -53,19 +52,26 @@ export default function Prices() {
           </View>}
         </View>}
         <View className="flex-row items-center gap-2.5"><Icon as={iconOf('sold')} className="size-[21px]" /><Text className="shrink text-[15.5px]">{soldHere(sold[area])}</Text></View>
-        {ForSale && level === 'wards' && <View className="border-t border-line pt-3"><ForSale area={area} choices={choices} /></View>}
+        {ForSale && level === 'wards' && <View className="border-t border-line pt-3"><ForSale area={area} choices={choices} room={room - 28} /></View>}
       </ScrollView>
       <View className="bg-white px-5 pt-3 shadow-[0_-8px_24px_#1e2f3314]" style={{ paddingBottom: Math.max(bottom, 14) }}>
         <Text variant="head">See homes for sale now</Text>
         <View className="mt-2 h-[50px] flex-row gap-2">
-          {shape && portals(level, area, shape, choices).map(({ name, url }) => (
-            <Link key={name} href={url as `https://${string}`} target="_blank" asChild><Button role="link" className="h-[50px] shrink rounded-2xl px-2" style={{ flexGrow: name.length }}><Text className="text-[15px]">{name}</Text></Button></Link>
-          ))}
+          <Portals key={id} id={id} choices={choices} area={area} />
         </View>
         <Text variant="soft" className="mt-1.5 text-[13.5px]">They open with your search filled in{district?.[area] ? `. Zoopla and OnTheMarket show all of ${district[area]}` : ''}.</Text>
       </View>
     </View>
   )
+}
+
+// For their search they need the outline of the area. The "key" above makes sure that it is never the one of the last area.
+function Portals({ id, choices, area }: { id: string; choices: Choices; area: number }) {
+  const { level } = choices, [shape, setShape] = useState<Shape>()
+  useEffect(() => { loadShape(level, id).then(setShape) }, [])
+  return shape && portals(level, area, shape, choices).map(({ name, url }) => (
+    <Link key={name} href={url as `https://${string}`} target="_blank" asChild><Button role="link" className="h-[50px] shrink rounded-2xl px-2" style={{ flexGrow: name.length }}><Text className="text-[15px]">{name}</Text></Button></Link>
+  ))
 }
 
 // A house that grows with its price. Tap a year to compare it with today.

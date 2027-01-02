@@ -1,5 +1,5 @@
 // Numbers that together make a whole, such as religions: 20 people or homes, mixed as they are in the area, or a pie chart
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { useView } from '@/choices'
@@ -10,7 +10,7 @@ import { Drawing } from '@/street/Drawing'
 import { wrap } from '@/street/svg'
 import { colours, picture, pie, SIGN, sign, usual, WIDTH, type Part } from '@/street/twenty'
 import { explain } from '@/words'
-import { Actions, Chips, COLUMN, useWide } from './parts'
+import { Actions, Chips, COLUMN, topic as at, useKept, useWide } from './parts'
 import { Text } from './ui/text'
 
 const COME = { animationName: { from: { transform: [{ translateY: 70 }] }, '70%': { transform: [{ translateY: -5 }] }, to: { transform: [{ translateY: 0 }] } }, animationDuration: '600ms' } as const
@@ -33,7 +33,7 @@ export function Wholes({ group, ...place }: Place & { group: string }) {
 }
 
 function Whole({ topic, pies, level, area }: Place & { topic: string; pies: boolean }) {
-  const [lit, light] = useState<number>(), { name, parts: names, ordered } = data.catalogue.wholes[topic], share = (id: string) => data[level].values[id][area] ?? 0
+  const [lit, light] = useKept<number | undefined>(topic, undefined), { name, parts: names, ordered } = data.catalogue.wholes[topic], share = (id: string) => data[level].values[id][area] ?? 0
   const ids = Object.keys(names), fills = colours(ids, ordered), parts = ids.map((id, at) => ({ id, share: share(id), fill: fills[at] })), like = usual(share), tap = (at: number) => light(at === lit ? undefined : at)
   // On a small phone the names need a second row, or a smaller pie next to them
   const room = useRoom(), columns = ids.length > (room < 335 ? 4 : 7) ? Math.ceil(ids.length / 2) : ids.length, size = Math.min(128, room - 203)
@@ -42,7 +42,7 @@ function Whole({ topic, pies, level, area }: Place & { topic: string; pies: bool
       className={cn('transition-colors', className, at === lit && 'bg-mint')} style={!pies && { width: `${100 / columns}%` }}>{children}</Pressable>
   )
   return (
-    <View className="mb-3 border-t border-line pt-2.5">
+    <View ref={at(name)} className="mb-3 border-t border-line pt-2.5">
       <View className="mb-1.5 flex-row items-end justify-between">
         <Text className="font-strong text-[16px] leading-[1.25]">{name}</Text>
         <Text variant="soft" className="text-[12.5px]"><Text className="font-strong text-[12.5px] text-ink">here</Text>  all areas</Text>

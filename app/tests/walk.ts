@@ -18,6 +18,19 @@ const advert = (n: number, more: object) => ({ price: 600000, bedrooms: 3, type:
 export const forSale = (page: Page, homes: object[] = [1, 2, 3, 4, 5, 6].map((n) => advert(n, n === 1 ? { price: 1000 } : n === 2 ? { m2: null, price: null, listed: null, sure: false } : {}))) =>
   page.route('http://localhost:8000/homes?*', (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { homes, lost: 1, complete: true, url: 'https://example.org', credits: [] } }))
 
+// Scrolls to a topic. The answer checks later that it is at the same height again.
+export async function read(page: Page, topic: string) {
+  const title = page.getByText(topic, { exact: true }), height = async () => (await title.boundingBox())?.y ?? 0
+  await title.evaluate((title) => title.scrollIntoView())
+  const before = await height()
+  return () => expect.poll(async () => Math.abs((await height()) - before)).toBeLessThan(3)
+}
+
+// Taps on everything in the Neighborhood picture. Screen readers don't see it, because the houses below say the same.
+export async function tapPicture(page: Page) {
+  for (const thing of await page.getByLabel('Your Neighborhood picture').locator('[aria-hidden=true]').all()) await thing.dispatchEvent('click')
+}
+
 // The first number in a text, such as 1194 in "1,194 areas"
 export const number = async (page: Page, id: string) => Number((await page.getByTestId(id).innerText()).replace(/,/g, '').match(/\d+/)?.[0] ?? 0)
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })

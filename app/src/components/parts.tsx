@@ -1,7 +1,8 @@
 // Small parts that several screens share
 import { router, useRoute, type Href } from 'expo-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View, type HostInstance, type ScrollViewInstance } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Check from 'lucide-react-native/icons/check'
 import Left from 'lucide-react-native/icons/chevron-left'
@@ -42,21 +43,44 @@ export const SearchField = ({ label, placeholder, value, onChange, autoFocus }: 
   </View>
 )
 
-// When you come back to a page, it is where you left it, and its sections are still open.
-const left: Record<string, number> = {}, opened = new Set<string>()
-export function useOpen(name: string) {
-  const [open, setOpen] = useState(opened.has(name))
-  return [open, () => { setOpen(!open); if (open) opened.delete(name); else opened.add(name) }] as const
+// When you come back to a page or open the one of another area, what you opened or tapped is still open, and you are at the same topic.
+const kept = new Map<string, unknown>(), topics = new Map<string, HostInstance>(), left: Record<string, { y: number; topic?: string; above?: number }> = {}
+export function useKept<Value>(name: string, first: Value) {
+  const [value, setValue] = useState((kept.get(name) as Value) ?? first)
+  return [value, (value: Value) => { kept.set(name, value); setValue(value) }] as const
 }
+export const topic = (name: string) => (view: HostInstance | null) => { if (view) topics.set(name, view); else topics.delete(name) }
 
 // The white sheet below the picture, and the line at its end that always says how many areas there are.
 // The browser reports the last movement 100 ms later. If the page is gone by then, it would say 0.
-export function Screen({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
-  const sheet = useRef<ScrollViewInstance>(null), { key } = useRoute()
-  useEffect(() => sheet.current?.scrollTo({ y: left[key] ?? 0, animated: false }), [key])
+// Pages with the same "place" open where you left the last one of them, and a title stays visible while you read. If something else shall "show", it is at the top.
+export function Screen({ children, foot, title, place, show }: { children: ReactNode; foot?: ReactNode; title?: string; place?: string; show?: string }) {
+  const sheet = useRef<ScrollViewInstance>(null), shown = useRef(show), stopped = useRef(NaN), [stuck, stick] = useState(false), route = useRoute(), key = place ?? route.key, calm = useReducedMotion()
+  const top = (view: HostInstance, from: HostInstance = sheet.current!) => view.getBoundingClientRect().top - from.getBoundingClientRect().top
+  // While the picture above still unfolds, the sheet can't scroll to the end of a page. It goes on with its next size, unless you have moved it from where it "stopped".
+  const go = () => {
+    const page = sheet.current!.getInnerViewRef()!, { y, topic = '', above = 0 } = left[key] ?? { y: 0 }, view = topics.get(topic), to = view ? top(view, page) - above : y
+    sheet.current!.scrollTo({ y: to, animated: false })
+    stopped.current = to + top(page) > 1 ? -top(page) : NaN
+  }
+  useLayoutEffect(go, [key, title])
+  useEffect(() => {
+    if (show !== shown.current && left[key]?.y > 150) sheet.current?.scrollTo({ y: 0, animated: !calm })
+    shown.current = show
+  }, [show])
+  const remember = (y: number) => {
+    stick(y > 12)
+    if (!sheet.current || Math.abs(y - stopped.current) < 1) return
+    stopped.current = NaN
+    const [last] = [...topics].map(([topic, view]) => ({ topic, above: top(view) })).filter(({ above }) => above < 90).sort((a, b) => b.above - a.above)
+    left[key] = { y, ...last }
+  }
   return (
     <View className="-mt-6 flex-1 overflow-hidden rounded-t-[26px] bg-white">
-      <ScrollView ref={sheet} onScroll={({ nativeEvent }) => { if (sheet.current) left[key] = nativeEvent.contentOffset.y }} scrollEventThrottle={16} className="flex-1" contentContainerClassName="w-full max-w-[600px] gap-3 self-center px-5 pb-5 pt-4" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      <ScrollView ref={sheet} onLayout={() => { if (stopped.current >= 0) go() }} onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)} scrollEventThrottle={16} stickyHeaderIndices={title ? [0] : undefined} className="flex-1" contentContainerClassName={cn('w-full max-w-[600px] gap-3 self-center px-5 pb-5', !title && 'pt-4')} showsVerticalScrollIndicator={false}>
+        {!!title && <View className={cn('-mx-5 -mb-3 bg-white px-5 pb-1 pt-4 transition-shadow', stuck && 'shadow-[0_8px_12px_-8px_#1e2f3340]')}><Text variant="title" className={title.length > 22 ? 'text-[22px]' : 'text-[28px]'}>{title}</Text></View>}
+        {children}
+      </ScrollView>
       {foot}
     </View>
   )
@@ -112,10 +136,10 @@ export function Tile({ name, on, tick, height = 72, sky = '#BFE3EC', centred, on
 
 // A line that opens. Closed, it still says what is inside or what you chose. A number inside a section has a rank.
 export function Fold({ name, value, about, rank, children }: { name: string; value?: string; about?: string; rank?: 'best' | 'worst' | 'none'; children: ReactNode }) {
-  const [open, toggle] = useOpen(name)
+  const [open, setOpen] = useKept(name, false)
   return (
-    <View className="border-t border-line">
-      <Pressable role="button" aria-expanded={open} onPress={toggle} className="min-h-[46px] flex-row items-center justify-between gap-3 py-2">
+    <View ref={topic(name)} className="border-t border-line">
+      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} className="min-h-[46px] flex-row items-center justify-between gap-3 py-2">
         <View className="shrink"><Text variant={rank ? undefined : 'head'} className={cn(rank && 'text-[16px] leading-[1.2]')}>{name}</Text>{!!about && <Text variant="soft">{about}</Text>}</View>
         <View className="flex-row items-center gap-1.5">
           {!!value && <Text className={cn('text-[15.5px] text-soft', rank && '-mr-0.5 rounded-lg px-1.5 py-0.5 font-strong text-ink', rank === 'best' && 'bg-mint text-brand', rank === 'worst' && 'bg-warn-pale text-warn')}>{value}</Text>}

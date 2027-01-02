@@ -6,6 +6,7 @@ import Clock from 'lucide-react-native/icons/clock'
 import MapIcon from 'lucide-react-native/icons/map'
 import Plus from 'lucide-react-native/icons/plus'
 import Scale from 'lucide-react-native/icons/scale'
+import { useEffect, useRef } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -59,13 +60,15 @@ export function Header({ width, wide, ready }: { width: number; wide: boolean; r
   }
   const open = (wish: string) => page === 'area' ? router.setParams({ look: wish === look || wish === 'home' ? undefined : wish })
     : router.push(['home', 'price', 'sold'].includes(wish) ? '/' : wish === 'way' ? '/way' : pageOf(wish))
+  const press = useRef(open) // things in the picture are only drawn again if they change, so they look here for what a tap does on this page
+  useEffect(() => { press.current = open })
 
   const night = page !== 'way' && isDark()
 
   return (
     <Animated.View className="overflow-hidden" style={{ height: page in SIZES ? size.height + above : 0, transitionProperty: 'height', transitionDuration: still ? 0 : 600, transitionTimingFunction: cubicBezier(0.3, 0.85, 0.3, 1) } as any}>
       <Street picture={picture} width={width} height={size.height + above} ground={size.ground + above} tall={size.tall} least={page === 'area' ? 0.6 : 0.62}
-        sun={[size.sun[0] * width, size.sun[1] + above]} late={late} night={night} party={party} onPress={['home', 'way'].includes(page) ? undefined : open} />
+        sun={[size.sun[0] * width, size.sun[1] + above]} late={late} night={night} party={party} onPress={['home', 'way'].includes(page) ? undefined : (wish) => press.current(wish)} />
       {page in SIZES && <View className="absolute inset-x-5 h-11 flex-row items-center justify-between" style={{ top: wide ? 18 : above + 10 }}>
         <View className="flex-row items-center gap-3">
           {!['home', 'panel'].includes(page) && <Button variant="white" size="round" aria-label="Back" onPress={() => goBack('/')}><Icon as={Back} strokeWidth={2.4} className="size-6" /></Button>}

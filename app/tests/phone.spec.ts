@@ -1,7 +1,7 @@
 // The way through the app on a phone. The numbers change every month, so the tests compare them with each other.
 import { expect, test } from '@playwright/test'
 import { NOTHING } from './example.ts'
-import { button, forSale, heading, number, open } from './walk.ts'
+import { button, forSale, heading, number, open, read, tapPicture } from './walk.ts'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -97,6 +97,31 @@ test('everything about an area: numbers, schools by name, and the way back', asy
   await expect(page.getByTestId('legend')).toContainText('£')
   await button(page, 'Show how well areas fit').click()
   await expect(page.getByTestId('headline')).toHaveText(/it all$/)
+  expect(problems).toEqual([])
+})
+
+test('the next area opens at the topic that you were reading', async ({ page }) => {
+  await forSale(page)
+  const problems = await open(page, '/map'), card = page.getByRole('link', { name: /^Open / })
+  await card.first().click()
+  await button(page, /^Origin and religion/).click()
+  await button(page, /Christian:/).click()
+  const same = await read(page, 'Religion') // close to the end of the page
+  await button(page, 'Prices and homes').click()
+  await heading(page, 'See homes for sale now')
+  await button(page, 'Back').click()
+  await same()
+  await button(page, 'Back').click()
+  const name = (await card.nth(1).getAttribute('aria-label'))!.replace('Open ', '')
+  await card.nth(1).click()
+  await heading(page, `Everything about ${name}`)
+  await same()
+  await expect(button(page, /Christian:/)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport()
+
+  // What you tap in the picture is explained at the top of the page
+  await tapPicture(page)
+  await expect(page.getByText('Tap a house')).toBeInViewport()
   expect(problems).toEqual([])
 })
 

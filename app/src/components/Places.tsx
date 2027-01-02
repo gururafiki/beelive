@@ -6,7 +6,7 @@ import Palette from 'lucide-react-native/icons/palette'
 import Sliders from 'lucide-react-native/icons/sliders-horizontal'
 import Train from 'lucide-react-native/icons/train-front'
 import X from 'lucide-react-native/icons/x'
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { choose } from '@/choices'
@@ -40,12 +40,11 @@ export function Places({ choices, wide, open, pair }: { choices: Choices; wide: 
     }
   }, [result, tapped, shown, stays])
   const opened = open.filter((one) => id.includes(one)), picked = (opened.length ? opened : [cards.includes(id.indexOf(seen!)) ? seen! : id[cards[0]]]).map((one) => id.indexOf(one)).filter((area) => area >= 0)
-  // An area that you tap gets the first card. If a page is open next to the map, it shows that area from now on.
-  const pick = (area: number) => {
-    tap(id[area]); see(id[area]); row.current?.scrollToOffset({ offset: 0 })
-    if (wide && pair) compare(pair, id[area])
-    else if (open.length) router.replace(`/area/${id[area]}`)
-  }
+  // If a page is open next to the map, it shows another area from now on, at the same topic. A card is only drawn again if it changes, so it looks in "press" for what a tap does now.
+  const show = (area: number) => { see(id[area]); if (pair) compare(pair, id[area]); else if (open.length) router.setParams({ id: id[area] }); else router.push(`/area/${id[area]}`) }, press = useRef(show)
+  useEffect(() => { press.current = show })
+  // An area that you tap on the map gets the first card.
+  const pick = (area: number) => { tap(id[area]); see(id[area]); row.current?.scrollToOffset({ offset: 0 }); if (open.length) show(area) }
   return (
     <View className="flex-1">
       <AreaMap level={level} colours={colours} fit={fit} from={places[0].station} picked={picked} onPick={pick} pins={[...new Set([...picked, ...cards.slice(0, 15)])].map((area) => ({ area, home: market.look[area] }))}
@@ -71,7 +70,7 @@ export function Places({ choices, wide, open, pair }: { choices: Choices; wide: 
       <FlatList ref={row} horizontal data={cards} keyExtractor={(area) => id[area]} extraData={`${picked} ${stays}`} className="absolute inset-x-0" style={{ bottom: wide ? 20 : Math.max(12, bottom) }} contentContainerClassName={cn('gap-3 pb-2.5 pt-1', wide ? 'px-6' : 'px-4')}
         initialNumToRender={6} windowSize={3} getItemLayout={(_, index) => ({ length: CARD, offset: CARD * index, index })} showsHorizontalScrollIndicator={wide} snapToInterval={wide ? undefined : CARD} decelerationRate="fast"
         scrollEventThrottle={100} onScroll={wide ? undefined : ({ nativeEvent: { contentOffset: { x } } }) => see(id[cards[Math.round(x / CARD)]])}
-        renderItem={({ item: area }) => <Card area={area} low={low} choices={choices} on={picked.includes(area)} pair={pair} onPress={() => { see(id[area]); if (pair) compare(pair, id[area]); else router.push(`/area/${id[area]}`) }} />} />
+        renderItem={({ item: area }) => <Card area={area} low={low} choices={choices} on={picked.includes(area)} pair={pair} onPress={() => press.current(area)} />} />
     </View>
   )
 }

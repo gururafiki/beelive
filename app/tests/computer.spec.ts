@@ -1,6 +1,6 @@
 // On a computer, all questions and the map are on one page.
 import { expect, test } from '@playwright/test'
-import { button, heading, number, open } from './walk.ts'
+import { button, forSale, heading, number, open, read, tapPicture } from './walk.ts'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -37,6 +37,31 @@ test('the map shows any number, and the page stays open', async ({ page }) => {
   await expect(page.getByTestId('headline')).toHaveText('Burglary')
   await page.getByRole('radio', { name: /^How well areas fit/ }).click()
   await expect(page.getByTestId('headline')).toHaveText(/it all$/)
+  expect(problems).toEqual([])
+})
+
+test('a tap on the map or a card changes the area, and you stay at the same topic', async ({ page }) => {
+  await forSale(page)
+  const problems = await open(page, '/'), card = page.getByRole('link', { name: /^Open / }), pin = page.getByRole('region', { name: 'Map' }).getByRole('button', { pressed: false }).first()
+  const next = async (place: typeof pin) => { const name = (await place.getAttribute('aria-label'))!.replace('Open ', ''); await place.click(); return name }
+  await card.first().click()
+  await heading(page, /^Everything about/)
+  await tapPicture(page)
+  await expect(page).toHaveURL(/\/area\//)
+  await button(page, /^Schools/).click()
+  await button(page, /^Origin and religion/).click()
+  const same = await read(page, 'Ethnic groups')
+  for (const place of [pin, card.nth(4)]) {
+    await heading(page, `Everything about ${await next(place)}`)
+    await same()
+  }
+  await button(page, 'Prices and homes').click()
+  await expect(page.getByText(`${await next(pin)}: `)).toBeVisible()
+  const last = await next(card.nth(3))
+  await expect(page.getByText(`${last}: `)).toBeVisible()
+  await button(page, 'Back').click()
+  await heading(page, `Everything about ${last}`)
+  await same()
   expect(problems).toEqual([])
 })
 

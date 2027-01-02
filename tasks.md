@@ -43,6 +43,7 @@
 - [x] Homes for sale in the app, on your own computer, compared with the usual price for their size
 - [x] Map coloured by any number, such as price or crime, with a legend
 - [x] Six shades of green on the map, from no wish missing to five or more, with a legend
+- [x] The next area opens at the topic that you were reading, and the name of the area stays visible
 - [x] Way home without changes: "direct" or "at most 1 change" next to the minutes
 - [x] Compare any two areas or boroughs. You choose both by name, borough, postcode or station, or on the map
 

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { below, column, metric, rank, step } from '@/search'
 import { amount, counts, explain, TYPES } from '@/words'
 import { Groups } from './Groups'
-import { Actions, Fold, useOpen } from './parts'
+import { Actions, Fold, useKept } from './parts'
 import { Button } from './ui/button'
 import { Text } from './ui/text'
 import { Wholes } from './Whole'
@@ -66,7 +66,7 @@ const PHASES = {
 }
 
 function Schools({ area, phase }: { area: number; phase: keyof typeof PHASES }) {
-  const [list, setList] = useState(schools), [title, about, unit] = PHASES[phase], [all, showAll] = useOpen(title)
+  const [list, setList] = useState(schools), [title, about, unit] = PHASES[phase], [all, showAll] = useKept(title, false)
   useEffect(() => { loadSchools().then(setList) }, [])
   const such = list?.filter((school) => school.phase === phase) ?? [], score = ({ result }: School) => Math.round(result! * (phase === 'primary' ? 100 : 1))
   const near = such.filter((school) => area in school.near).sort((a, b) => (b.ofsted ?? 0) - (a.ofsted ?? 0) || (b.result ?? 0) - (a.result ?? 0)), known = such.filter(({ result }) => result != null).map(score).sort((a, b) => a - b)
@@ -85,7 +85,7 @@ function Schools({ area, phase }: { area: number; phase: keyof typeof PHASES }) 
           </Pressable>
         </Link>
       ))}
-      {near.length > FIRST && !all && <Button size="pill" variant="mint" className="mt-1 self-start" onPress={showAll}><Text>Show all {near.length}</Text></Button>}
+      {near.length > FIRST && !all && <Button size="pill" variant="mint" className="mt-1 self-start" onPress={() => showAll(true)}><Text>Show all {near.length}</Text></Button>}
     </View>
   )
 }
